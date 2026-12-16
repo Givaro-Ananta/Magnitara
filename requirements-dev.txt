@@ -1,0 +1,3 @@
+# Magnitara — Pinned Python Development & Local Spark Dependencies
+-r requirements.txt
+pyspark==3.5.4

@@ -1,0 +1,265 @@
+# Magnitara — Orkestrasi 11 Layanan Tetap (PRD v2)
+# Total ceiling mem_limit seluruh 11 layanan: 5.760 MiB (~5,625 GiB) <= 6,0 GiB target host 11 GiB.
+# Profiles:
+#   - core          : postgis, api, dashboard
+#   - streaming     : postgis, kafka, spark-master, spark-worker, streaming-job, collector
+#   - batch         : postgis, spark-master, spark-worker, airflow
+#   - observability : prometheus, grafana
+#   - full          : seluruh 11 layanan aktif bersamaan
+
+name: magnitara
+
+services:
+  # 1. Collector (USGS 4.5_day -> Kafka + feed_poll_state + Prometheus metrics)
+  collector:
+    build:
+      context: .
+      dockerfile: services/collector/Dockerfile
+    container_name: magnitara-collector
+    profiles: ["streaming", "full"]
+    mem_limit: 192m
+    environment:
+      USGS_FEED_URL: ${USGS_FEED_URL:-https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_LIVE_TOPIC: ${KAFKA_LIVE_TOPIC:-magnitara.events.live}
+      KAFKA_QUARANTINE_TOPIC: ${KAFKA_QUARANTINE_TOPIC:-magnitara.events.quarantine}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-magnitara}:${POSTGRES_PASSWORD:-magnitara_dev_change_me}@postgis:5432/${POSTGRES_DB:-magnitara}
+      POLL_INTERVAL_SECONDS: ${POLL_INTERVAL_SECONDS:-60}
+      METRICS_PORT: "9101"
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # 2. Kafka KRaft (Single-node broker + controller, tanpa ZooKeeper)
+  kafka:
+    image: apache/kafka:3.9.0
+    container_name: magnitara-kafka
+    profiles: ["streaming", "full"]
+    mem_limit: 768m
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 8
+    restart: unless-stopped
+
+  # 3. Spark Master
+  spark-master:
+    build:
+      context: .
+      dockerfile: services/spark/Dockerfile
+    container_name: magnitara-spark-master
+    profiles: ["streaming", "batch", "full"]
+    mem_limit: 512m
+    environment:
+      SPARK_DAEMON_MEMORY: 384m
+      SPARK_NO_DAEMONIZE: "true"
+    command: ["/opt/spark/sbin/start-master.sh", "-h", "spark-master", "-p", "7077", "--webui-port", "8080"]
+    ports:
+      - "${SPARK_MASTER_UI_PORT:-8081}:8080"
+    volumes:
+      - .:/opt/magnitara
+    restart: unless-stopped
+
+  # 4. Spark Worker
+  spark-worker:
+    build:
+      context: .
+      dockerfile: services/spark/Dockerfile
+    container_name: magnitara-spark-worker
+    profiles: ["streaming", "batch", "full"]
+    mem_limit: 1024m
+    environment:
+      SPARK_WORKER_MEMORY: 768m
+      SPARK_WORKER_CORES: "2"
+      SPARK_DAEMON_MEMORY: 256m
+      SPARK_NO_DAEMONIZE: "true"
+    command: ["/opt/spark/sbin/start-worker.sh", "spark://spark-master:7077"]
+    depends_on:
+      - spark-master
+    volumes:
+      - .:/opt/magnitara
+    restart: unless-stopped
+
+  # 5. Streaming Job (Spark Structured Streaming Kafka -> PostGIS)
+  streaming-job:
+    build:
+      context: .
+      dockerfile: services/spark/Dockerfile
+    container_name: magnitara-streaming-job
+    profiles: ["streaming", "full"]
+    mem_limit: 640m
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      DATABASE_URL: postgresql://${POSTGRES_USER:-magnitara}:${POSTGRES_PASSWORD:-magnitara_dev_change_me}@postgis:5432/${POSTGRES_DB:-magnitara}
+      STREAM_NAMESPACE: ${STREAM_NAMESPACE:-live}
+      SPARK_CHECKPOINT_DIR: /opt/magnitara/checkpoints/live
+      REFERENCE_VERSION: ${REFERENCE_VERSION:-gadm41-nusantara-v1}
+      RULES_VERSION: ${RULES_VERSION:-region-rules-v1}
+    command:
+      - /opt/spark/bin/spark-submit
+      - --master
+      - spark://spark-master:7077
+      - --driver-memory
+      - 384m
+      - --executor-memory
+      - 512m
+      - --total-executor-cores
+      - "1"
+      - /opt/magnitara/services/spark/streaming_ingest.py
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgis:
+        condition: service_healthy
+      spark-worker:
+        condition: service_started
+    volumes:
+      - .:/opt/magnitara
+      - spark_checkpoints:/opt/magnitara/checkpoints
+    restart: unless-stopped
+
+  # 6. Airflow Standalone (pengembangan & orkestrasi batch)
+  airflow:
+    image: apache/airflow:2.10.4-python3.12
+    container_name: magnitara-airflow
+    profiles: ["batch", "full"]
+    mem_limit: 1280m
+    environment:
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/magnitara/services/airflow/dags
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/airflow.db
+      DATABASE_URL: postgresql://${POSTGRES_USER:-magnitara}:${POSTGRES_PASSWORD:-magnitara_dev_change_me}@postgis:5432/${POSTGRES_DB:-magnitara}
+    command: ["standalone"]
+    ports:
+      - "${AIRFLOW_PORT:-8088}:8080"
+    depends_on:
+      postgis:
+        condition: service_healthy
+    volumes:
+      - .:/opt/magnitara
+      - airflow_data:/opt/airflow
+    restart: unless-stopped
+
+  # 7. PostgreSQL / PostGIS
+  postgis:
+    image: postgis/postgis:16-3.4-alpine
+    container_name: magnitara-postgis
+    profiles: ["core", "streaming", "batch", "full"]
+    mem_limit: 512m
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-magnitara}
+      POSTGRES_USER: ${POSTGRES_USER:-magnitara}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-magnitara_dev_change_me}
+    ports:
+      - "${POSTGIS_PORT:-5432}:5432"
+    volumes:
+      - postgis_data:/var/lib/postgresql/data
+      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-magnitara} -d ${POSTGRES_DB:-magnitara}"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+
+  # 8. Laravel Rust API (publik read-only, Rust binary ringan)
+  api:
+    build:
+      context: services/api
+      dockerfile: Dockerfile
+    container_name: magnitara-api
+    profiles: ["core", "full"]
+    mem_limit: 192m
+    environment:
+      APP_NAME: Magnitara
+      APP_ENV: production
+      SERVER_HOST: "0.0.0.0"
+      SERVER_PORT: "8080"
+      DB_MAX_CONNECTIONS: "16"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-magnitara}:${POSTGRES_PASSWORD:-magnitara_dev_change_me}@postgis:5432/${POSTGRES_DB:-magnitara}
+      PARTIAL_YEAR: "2026"
+      PARTIAL_YEAR_CUTOFF_UTC: "2026-12-15T16:17:11.230Z"
+    ports:
+      - "${API_PORT:-8080}:8080"
+    depends_on:
+      postgis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # 9. Dashboard MapLibre (Monitoring + Analitik Klasifikasi)
+  dashboard:
+    build:
+      context: services/dashboard
+      dockerfile: Dockerfile
+    container_name: magnitara-dashboard
+    profiles: ["core", "full"]
+    mem_limit: 128m
+    ports:
+      - "${DASHBOARD_PORT:-3000}:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  # 10. Prometheus
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: magnitara-prometheus
+    profiles: ["observability", "full"]
+    mem_limit: 256m
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    restart: unless-stopped
+
+  # 11. Grafana (Observabilitas Operasional)
+  grafana:
+    image: grafana/grafana:11.3.1
+    container_name: magnitara-grafana
+    profiles: ["observability", "full"]
+    mem_limit: 256m
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-magnitara_ops}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "${GRAFANA_PORT:-3001}:3000"
+    depends_on:
+      - prometheus
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    restart: unless-stopped
+
+volumes:
+  kafka_data:
+  spark_checkpoints:
+  airflow_data:
+  postgis_data:
+  prometheus_data:
+  grafana_data:

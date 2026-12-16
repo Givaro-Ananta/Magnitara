@@ -1,0 +1,111 @@
+{
+  "snapshot_version": "usgs-2016-2026-v1",
+  "rules_version": "region-rules-v1",
+  "frozen_at_utc": "2026-12-16T13:47:21.926Z",
+  "raw_file": {
+    "path": "data/raw/usgs/usgs_2016_2026.geojson",
+    "bytes": 8124578,
+    "sha256": "468b4b34b5343b54933e5f8242ae0676fc55c7a7852919a5edd022f034f3a898",
+    "source_api": "2.9.0",
+    "source_status": 200,
+    "source_url_query": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2016-01-01T00:00:00&endtime=2026-12-15T16:17:11.230&minlatitude=-12&maxlatitude=8&minlongitude=94&maxlongitude=142&minmagnitude=4.5&eventtype=earthquake&orderby=time-asc",
+    "source_generated_epoch_ms": 1797423407000,
+    "source_generated_utc": "2026-12-16T12:16:47.000Z"
+  },
+  "filter": {
+    "source": "usgs_fdsn",
+    "min_magnitude": 4.5,
+    "event_type": "earthquake",
+    "snapshot_start_utc": "2016-01-01T00:00:00.000Z",
+    "snapshot_cutoff_utc": "2026-12-15T16:17:11.230Z",
+    "partial_year": 2026,
+    "bbox": {
+      "min_lat": -12.0,
+      "max_lat": 8.0,
+      "min_lon": 94.0,
+      "max_lon": 142.0
+    }
+  },
+  "outputs": {
+    "normalized_jsonl": "data/curated/usgs_2016_2026_normalized.jsonl",
+    "normalized_sha256": "c6da85843c0e5cd0507e4f9407624e7f7192c466b5bc62c36abd557540f1e2f3",
+    "quarantine_jsonl": "data/curated/usgs_2016_2026_quarantine.jsonl",
+    "quarantine_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "audit": {
+    "source_metadata_count": 11404,
+    "features_count": 11404,
+    "normalized_valid": 11404,
+    "quarantined": 0,
+    "unique_event_ids": 11404,
+    "duplicate_event_ids": 0,
+    "duplicate_versions_dropped": 0,
+    "filter_eligible_count": 11404,
+    "depth_extreme_count": 0,
+    "contract_null_counts": {
+      "source": 0,
+      "source_event_id": 0,
+      "event_time_utc": 0,
+      "source_updated_at": 0,
+      "ingested_at_utc": 0,
+      "lat": 0,
+      "lon": 0,
+      "depth_km": 0,
+      "magnitude": 0,
+      "magnitude_type": 0,
+      "source_url": 0,
+      "mode": 0
+    },
+    "event_time_min_utc": "2016-01-01T23:07:53.810Z",
+    "event_time_max_utc": "2026-12-15T14:05:26.654Z",
+    "magnitude_stats": {
+      "min": 4.5,
+      "median": 4.7,
+      "max": 7.8
+    },
+    "depth_km_stats": {
+      "min": 2.716,
+      "median": 35.5045,
+      "max": 673.06
+    },
+    "yearly_counts": {
+      "2016": 766,
+      "2017": 845,
+      "2018": 1040,
+      "2019": 1401,
+      "2020": 822,
+      "2021": 1034,
+      "2022": 1059,
+      "2023": 1024,
+      "2024": 829,
+      "2025": 1006,
+      "2026": 1578
+    },
+    "partial_year_notice": {
+      "year": 2026,
+      "is_partial": true,
+      "cutoff_utc": "2026-12-15T16:17:11.230Z"
+    },
+    "magnitude_bands": {
+      "4.5-<5.0": 8763,
+      "5.0-<6.0": 2440,
+      "6.0-<7.0": 178,
+      ">=7.0": 23
+    },
+    "depth_bands": {
+      "dangkal": 8101,
+      "menengah": 2946,
+      "dalam": 357
+    },
+    "magnitude_types": {
+      "mb": 9790,
+      "mww": 1596,
+      "mwb": 10,
+      "mwc": 3,
+      "mwr": 5
+    },
+    "review_statuses": {
+      "reviewed": 11404
+    }
+  }
+}

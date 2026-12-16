@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: Magnitara Operational Dashboards
+    orgId: 1
+    folder: Magnitara Ops
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards

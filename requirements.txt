@@ -1,0 +1,4 @@
+# Magnitara — Pinned Python Runtime Dependencies (Batch, Loader, Collector)
+# Note: GDAL / osgeo.ogr is provided via OS system package (Fedora: `gdal python3-gdal`, Debian: `gdal-bin python3-gdal`).
+kafka-python-ng==2.2.3
+psycopg2-binary==2.9.13
