@@ -1,0 +1,26 @@
+# Large raw downloaded archives & geometries
+data/raw/gadm/*.zip
+data/raw/gadm/*.gpkg
+data/raw/gadm/*.json
+data/raw/usgs/*.geojson
+
+# Curated/generated binary artifacts (manifests stay tracked)
+data/curated/*.jsonl
+data/curated/*.parquet
+data/reference/*.gpkg
+
+# Python & caches
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Rust / Node (for upcoming stages)
+target/
+node_modules/
+dist/
+.env
+
+# Internal audit & design notes
+anti-slop/
+DESIGN.md

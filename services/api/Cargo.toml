@@ -1,0 +1,11 @@
+[package]
+name = "magnitara-api"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+laravel = { package = "laravel-rust", version = "=0.3.0", default-features = false, features = ["database-postgres"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+tracing = "0.1"

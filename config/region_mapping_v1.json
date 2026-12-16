@@ -1,0 +1,75 @@
+{
+  "version": "region-rules-v1",
+  "geometry_source": "GADM v4.1 (gadm_410-levels.gpkg)",
+  "crs": "EPSG:4326",
+  "bbox": {
+    "min_lat": -12.0,
+    "max_lat": 8.0,
+    "min_lon": 94.0,
+    "max_lon": 142.0
+  },
+  "catalog_filter": {
+    "source": "usgs_fdsn",
+    "min_magnitude": 4.5,
+    "event_type": "earthquake",
+    "snapshot_start_utc": "2016-01-01T00:00:00.000Z",
+    "snapshot_cutoff_utc": "2026-12-15T16:17:11.230Z",
+    "partial_year": 2026
+  },
+  "spatial_rules": {
+    "predicate": "ST_Covers (equivalent to OGR Polygon.Intersects(Point))",
+    "tie_break": "priority ASC (1=Indonesia, 2=Negara tetangga), then region_code ASC",
+    "categories": [
+      "Sumatra",
+      "Jawa",
+      "Kalimantan",
+      "Sulawesi",
+      "Bali–Nusa Tenggara",
+      "Maluku",
+      "Papua",
+      "Negara tetangga",
+      "Lepas pantai",
+      "Tidak terpetakan"
+    ]
+  },
+  "depth_extreme_thresholds": {
+    "min_normal_km": 0.0,
+    "max_normal_km": 700.0
+  },
+  "indonesia_provinces": {
+    "IDN.1_1":  { "name_gadm": "Aceh",                 "region_group": "Sumatra" },
+    "IDN.2_1":  { "name_gadm": "Bali",                 "region_group": "Bali–Nusa Tenggara" },
+    "IDN.3_1":  { "name_gadm": "Bangka Belitung",      "region_group": "Sumatra" },
+    "IDN.4_1":  { "name_gadm": "Banten",               "region_group": "Jawa" },
+    "IDN.5_1":  { "name_gadm": "Bengkulu",             "region_group": "Sumatra" },
+    "IDN.6_1":  { "name_gadm": "Gorontalo",            "region_group": "Sulawesi" },
+    "IDN.7_1":  { "name_gadm": "Jakarta Raya",         "region_group": "Jawa" },
+    "IDN.8_1":  { "name_gadm": "Jambi",                "region_group": "Sumatra" },
+    "IDN.9_1":  { "name_gadm": "Jawa Barat",           "region_group": "Jawa" },
+    "IDN.10_1": { "name_gadm": "Jawa Tengah",          "region_group": "Jawa" },
+    "IDN.11_1": { "name_gadm": "Jawa Timur",           "region_group": "Jawa" },
+    "IDN.12_1": { "name_gadm": "Kalimantan Barat",     "region_group": "Kalimantan" },
+    "IDN.13_1": { "name_gadm": "Kalimantan Selatan",   "region_group": "Kalimantan" },
+    "IDN.14_1": { "name_gadm": "Kalimantan Tengah",    "region_group": "Kalimantan" },
+    "IDN.16_1": { "name_gadm": "Kepulauan Riau",       "region_group": "Sumatra" },
+    "IDN.17_1": { "name_gadm": "Lampung",              "region_group": "Sumatra" },
+    "IDN.18_1": { "name_gadm": "Maluku Utara",         "region_group": "Maluku" },
+    "IDN.19_1": { "name_gadm": "Maluku",               "region_group": "Maluku" },
+    "IDN.20_1": { "name_gadm": "Nusa Tenggara Barat",  "region_group": "Bali–Nusa Tenggara" },
+    "IDN.21_1": { "name_gadm": "Nusa Tenggara Timur",  "region_group": "Bali–Nusa Tenggara" },
+    "IDN.22_1": { "name_gadm": "Papua Barat",          "region_group": "Papua" },
+    "IDN.23_1": { "name_gadm": "Papua",                "region_group": "Papua" },
+    "IDN.24_1": { "name_gadm": "Riau",                 "region_group": "Sumatra" },
+    "IDN.25_1": { "name_gadm": "Sulawesi Barat",       "region_group": "Sulawesi" },
+    "IDN.26_1": { "name_gadm": "Sulawesi Selatan",     "region_group": "Sulawesi" },
+    "IDN.27_1": { "name_gadm": "Sulawesi Tengah",      "region_group": "Sulawesi" },
+    "IDN.28_1": { "name_gadm": "Sulawesi Tenggara",    "region_group": "Sulawesi" },
+    "IDN.29_1": { "name_gadm": "Sulawesi Utara",       "region_group": "Sulawesi" },
+    "IDN.30_1": { "name_gadm": "Sumatera Barat",       "region_group": "Sumatra" },
+    "IDN.31_1": { "name_gadm": "Sumatera Selatan",     "region_group": "Sumatra" },
+    "IDN.32_1": { "name_gadm": "Sumatera Utara",       "region_group": "Sumatra" },
+    "IDN.33_1": { "name_gadm": "Yogyakarta",           "region_group": "Jawa" },
+    "IDN.34_1": { "name_gadm": "Kalimantan Timur",     "region_group": "Kalimantan" },
+    "IDN.35_1": { "name_gadm": "Kalimantan Utara",     "region_group": "Kalimantan" }
+  }
+}

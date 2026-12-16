@@ -1,0 +1,66 @@
+{
+  "uid": "magnitara-ops-v1",
+  "title": "Magnitara — Operational Health (Non-User Analytics)",
+  "tags": ["magnitara", "ops"],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Feed Age (Seconds)",
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
+      "targets": [
+        { "expr": "magnitara_collector_feed_age_seconds", "refId": "A" }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Consecutive Poll Failures",
+      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 0 },
+      "targets": [
+        { "expr": "magnitara_collector_consecutive_failures", "refId": "A" }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Events Emitted (Live)",
+      "gridPos": { "h": 6, "w": 6, "x": 12, "y": 0 },
+      "targets": [
+        { "expr": "magnitara_collector_events_emitted_total", "refId": "A" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Quarantined Events",
+      "gridPos": { "h": 6, "w": 6, "x": 18, "y": 0 },
+      "targets": [
+        { "expr": "magnitara_collector_events_quarantined_total", "refId": "A" }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Collector Poll Rate & Duration",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+      "targets": [
+        { "expr": "rate(magnitara_collector_polls_total[5m])", "legendFormat": "{{status}}", "refId": "A" },
+        { "expr": "magnitara_collector_poll_duration_seconds", "legendFormat": "duration_s", "refId": "B" }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "API Request Rate & Latency",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+      "targets": [
+        { "expr": "rate(magnitara_api_requests_total[5m])", "legendFormat": "{{endpoint}} {{status}}", "refId": "A" }
+      ]
+    }
+  ]
+}

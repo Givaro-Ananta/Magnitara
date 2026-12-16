@@ -1,0 +1,294 @@
+{
+  "reference_version": "gadm41-nusantara-v1",
+  "rules_version": "region-rules-v1",
+  "frozen_at_utc": "2026-12-16T13:47:39.485Z",
+  "source_gpkg": {
+    "path": "data/raw/gadm/gadm_410-levels.gpkg",
+    "bytes": 4979392512,
+    "note": "GADM v4.1 global levels GeoPackage (checksum of derived Nusantara reference recorded below)"
+  },
+  "output_gpkg": {
+    "path": "data/reference/gadm41_nusantara_v1.gpkg",
+    "bytes": 32485376,
+    "sha256": "3e1b86245e64a126c63349bf23b49db213de216ff3c81e1143caf4310e1ba758",
+    "layer": "reference_regions",
+    "crs": "EPSG:4326",
+    "bbox_clipped": {
+      "min_lat": -12.0,
+      "max_lat": 8.0,
+      "min_lon": 94.0,
+      "max_lon": 142.0
+    }
+  },
+  "validation": {
+    "total_regions": 45,
+    "indonesia_provinces_count": 34,
+    "neighbor_countries_count": 11,
+    "repaired_during_extraction": [],
+    "invalid_after_write": 0,
+    "skipped_rtree_candidates_outside_bbox": []
+  },
+  "indonesia_provinces": [
+    {
+      "region_code": "IDN.10_1",
+      "region_name": "Jawa Tengah",
+      "region_group": "Jawa",
+      "polygon_parts": 45
+    },
+    {
+      "region_code": "IDN.11_1",
+      "region_name": "Jawa Timur",
+      "region_group": "Jawa",
+      "polygon_parts": 434
+    },
+    {
+      "region_code": "IDN.12_1",
+      "region_name": "Kalimantan Barat",
+      "region_group": "Kalimantan",
+      "polygon_parts": 152
+    },
+    {
+      "region_code": "IDN.13_1",
+      "region_name": "Kalimantan Selatan",
+      "region_group": "Kalimantan",
+      "polygon_parts": 110
+    },
+    {
+      "region_code": "IDN.14_1",
+      "region_name": "Kalimantan Tengah",
+      "region_group": "Kalimantan",
+      "polygon_parts": 3
+    },
+    {
+      "region_code": "IDN.16_1",
+      "region_name": "Kepulauan Riau",
+      "region_group": "Sumatra",
+      "polygon_parts": 1525
+    },
+    {
+      "region_code": "IDN.17_1",
+      "region_name": "Lampung",
+      "region_group": "Sumatra",
+      "polygon_parts": 67
+    },
+    {
+      "region_code": "IDN.18_1",
+      "region_name": "Maluku Utara",
+      "region_group": "Maluku",
+      "polygon_parts": 648
+    },
+    {
+      "region_code": "IDN.19_1",
+      "region_name": "Maluku",
+      "region_group": "Maluku",
+      "polygon_parts": 465
+    },
+    {
+      "region_code": "IDN.1_1",
+      "region_name": "Aceh",
+      "region_group": "Sumatra",
+      "polygon_parts": 148
+    },
+    {
+      "region_code": "IDN.20_1",
+      "region_name": "Nusa Tenggara Barat",
+      "region_group": "Bali–Nusa Tenggara",
+      "polygon_parts": 402
+    },
+    {
+      "region_code": "IDN.21_1",
+      "region_name": "Nusa Tenggara Timur",
+      "region_group": "Bali–Nusa Tenggara",
+      "polygon_parts": 409
+    },
+    {
+      "region_code": "IDN.22_1",
+      "region_name": "Papua Barat",
+      "region_group": "Papua",
+      "polygon_parts": 353
+    },
+    {
+      "region_code": "IDN.23_1",
+      "region_name": "Papua",
+      "region_group": "Papua",
+      "polygon_parts": 274
+    },
+    {
+      "region_code": "IDN.24_1",
+      "region_name": "Riau",
+      "region_group": "Sumatra",
+      "polygon_parts": 73
+    },
+    {
+      "region_code": "IDN.25_1",
+      "region_name": "Sulawesi Barat",
+      "region_group": "Sulawesi",
+      "polygon_parts": 24
+    },
+    {
+      "region_code": "IDN.26_1",
+      "region_name": "Sulawesi Selatan",
+      "region_group": "Sulawesi",
+      "polygon_parts": 286
+    },
+    {
+      "region_code": "IDN.27_1",
+      "region_name": "Sulawesi Tengah",
+      "region_group": "Sulawesi",
+      "polygon_parts": 490
+    },
+    {
+      "region_code": "IDN.28_1",
+      "region_name": "Sulawesi Tenggara",
+      "region_group": "Sulawesi",
+      "polygon_parts": 196
+    },
+    {
+      "region_code": "IDN.29_1",
+      "region_name": "Sulawesi Utara",
+      "region_group": "Sulawesi",
+      "polygon_parts": 174
+    },
+    {
+      "region_code": "IDN.2_1",
+      "region_name": "Bali",
+      "region_group": "Bali–Nusa Tenggara",
+      "polygon_parts": 32
+    },
+    {
+      "region_code": "IDN.30_1",
+      "region_name": "Sumatera Barat",
+      "region_group": "Sumatra",
+      "polygon_parts": 203
+    },
+    {
+      "region_code": "IDN.31_1",
+      "region_name": "Sumatera Selatan",
+      "region_group": "Sumatra",
+      "polygon_parts": 6
+    },
+    {
+      "region_code": "IDN.32_1",
+      "region_name": "Sumatera Utara",
+      "region_group": "Sumatra",
+      "polygon_parts": 118
+    },
+    {
+      "region_code": "IDN.33_1",
+      "region_name": "Yogyakarta",
+      "region_group": "Jawa",
+      "polygon_parts": 15
+    },
+    {
+      "region_code": "IDN.34_1",
+      "region_name": "Kalimantan Timur",
+      "region_group": "Kalimantan",
+      "polygon_parts": 175
+    },
+    {
+      "region_code": "IDN.35_1",
+      "region_name": "Kalimantan Utara",
+      "region_group": "Kalimantan",
+      "polygon_parts": 132
+    },
+    {
+      "region_code": "IDN.3_1",
+      "region_name": "Bangka Belitung",
+      "region_group": "Sumatra",
+      "polygon_parts": 270
+    },
+    {
+      "region_code": "IDN.4_1",
+      "region_name": "Banten",
+      "region_group": "Jawa",
+      "polygon_parts": 71
+    },
+    {
+      "region_code": "IDN.5_1",
+      "region_name": "Bengkulu",
+      "region_group": "Sumatra",
+      "polygon_parts": 2
+    },
+    {
+      "region_code": "IDN.6_1",
+      "region_name": "Gorontalo",
+      "region_group": "Sulawesi",
+      "polygon_parts": 119
+    },
+    {
+      "region_code": "IDN.7_1",
+      "region_name": "Jakarta Raya",
+      "region_group": "Jawa",
+      "polygon_parts": 117
+    },
+    {
+      "region_code": "IDN.8_1",
+      "region_name": "Jambi",
+      "region_group": "Sumatra",
+      "polygon_parts": 2
+    },
+    {
+      "region_code": "IDN.9_1",
+      "region_name": "Jawa Barat",
+      "region_group": "Jawa",
+      "polygon_parts": 3
+    }
+  ],
+  "neighbor_countries": [
+    {
+      "region_code": "AUS",
+      "country": "Australia",
+      "polygon_parts_in_bbox": 78
+    },
+    {
+      "region_code": "BRN",
+      "country": "Brunei",
+      "polygon_parts_in_bbox": 13
+    },
+    {
+      "region_code": "CCK",
+      "country": "Cocos Islands",
+      "polygon_parts_in_bbox": 1
+    },
+    {
+      "region_code": "CXR",
+      "country": "Christmas Island",
+      "polygon_parts_in_bbox": 1
+    },
+    {
+      "region_code": "MYS",
+      "country": "Malaysia",
+      "polygon_parts_in_bbox": 493
+    },
+    {
+      "region_code": "PHL",
+      "country": "Philippines",
+      "polygon_parts_in_bbox": 604
+    },
+    {
+      "region_code": "PLW",
+      "country": "Palau",
+      "polygon_parts_in_bbox": 157
+    },
+    {
+      "region_code": "PNG",
+      "country": "Papua New Guinea",
+      "polygon_parts_in_bbox": 3
+    },
+    {
+      "region_code": "SGP",
+      "country": "Singapore",
+      "polygon_parts_in_bbox": 34
+    },
+    {
+      "region_code": "THA",
+      "country": "Thailand",
+      "polygon_parts_in_bbox": 217
+    },
+    {
+      "region_code": "TLS",
+      "country": "Timor-Leste",
+      "polygon_parts_in_bbox": 6
+    }
+  ]
+}

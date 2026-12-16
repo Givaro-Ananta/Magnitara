@@ -1,0 +1,52 @@
+MAGNITARA — DAFTAR & PENGUNCIAN VERSI DEPENDENSI
+================================================
+
+1. TOOLCHAIN HOST (PENGEMBANGAN LOKAL)
+--------------------------------------
+rust=1.100.1                  # dikunci via rust-toolchain.toml (MSRV laravel-rust >= 1.99)
+nodejs=24.21.0                # dikunci via .nvmrc
+npm>=11.19.0
+python>=3.12                  # host teruji: 3.15.2
+gdal>=3.8                     # host teruji: 3.13.3 (OS package: gdal, python3-gdal)
+docker>=27.0                  # host teruji: 29.10.1
+docker-compose>=2.27          # host teruji: v5.6.1
+postgresql-client>=16         # opsional (OS package: postgresql / psql)
+
+2. PYTHON RUNTIME & DEV (pip install -r requirements.txt)
+---------------------------------------------------------
+# Lihat requirements.txt & services/collector/requirements.txt
+kafka-python-ng==2.2.3
+psycopg2-binary==2.9.13
+
+# Lihat requirements-dev.txt
+pyspark==3.5.4
+
+3. RUST API (#8 — LARAVEL RUST, public beta pre-1.0)
+----------------------------------------------------
+laravel-rust==0.3.0           # Cargo.toml: version = "=0.3.0", features = ["database-postgres"]
+                              # dikunci penuh melalui Cargo.lock
+
+4. CONTAINER IMAGES TERKUNCI (11 LAYANAN — docker-compose.yml)
+--------------------------------------------------------------
+01. collector       : python:3.12-slim                  | mem_limit=192m
+02. kafka           : apache/kafka:3.9.0                | mem_limit=768m
+03. spark-master    : apache/spark:3.5.4-python3        | mem_limit=512m
+04. spark-worker    : apache/spark:3.5.4-python3        | mem_limit=1024m
+05. streaming-job   : apache/spark:3.5.4-python3        | mem_limit=640m
+                      + spark-sql-kafka-0-10_2.12:3.5.4
+                      + spark-token-provider-kafka-0-10_2.12:3.5.4
+                      + kafka-clients:3.5.1
+                      + commons-pool2:2.11.1
+06. airflow         : apache/airflow:2.10.4-python3.12  | mem_limit=1280m
+07. postgis         : postgis/postgis:16-3.4-alpine     | mem_limit=512m
+08. api             : rust:1.100.1-slim -> debian:bookworm-slim | mem_limit=192m
+09. dashboard       : node:24-alpine -> nginx:1.27-alpine       | mem_limit=128m
+10. prometheus      : prom/prometheus:v2.55.1           | mem_limit=256m
+11. grafana         : grafana/grafana:11.3.1            | mem_limit=256m
+TOTAL CEILING RAM   : 5760 MiB (5.625 GiB <= 6.0 GiB target host 11 GiB)
+
+5. DATASET & REFERENSI BEKU
+---------------------------
+usgs_snapshot=usgs-2016-2026-v1     # data/manifests/usgs_snapshot_v1.json (11404 event, cutoff 2026-12-15T16:17:11.230Z)
+gadm_reference=gadm41-nusantara-v1  # data/manifests/gadm41_reference_v1.json (GADM v4.1, EPSG:4326, 34 prov IDN + 11 tetangga)
+region_rules=region-rules-v1        # config/region_mapping_v1.json

@@ -1,0 +1,340 @@
+{
+  "reference_version": "gadm41-nusantara-v1",
+  "rules_version": "region-rules-v1",
+  "total_events": 11404,
+  "conservation_check": {
+    "sum_all_region_groups": 11404,
+    "exact_match": true,
+    "sum_magnitude_bands": 11404,
+    "sum_depth_bands": 11404,
+    "tie_break_events_count": 0
+  },
+  "ranking_all_categories": [
+    {
+      "region_group": "Lepas pantai",
+      "count": 9431,
+      "proportion_pct": 82.7
+    },
+    {
+      "region_group": "Papua",
+      "count": 551,
+      "proportion_pct": 4.83
+    },
+    {
+      "region_group": "Negara tetangga",
+      "count": 351,
+      "proportion_pct": 3.08
+    },
+    {
+      "region_group": "Sulawesi",
+      "count": 296,
+      "proportion_pct": 2.6
+    },
+    {
+      "region_group": "Sumatra",
+      "count": 274,
+      "proportion_pct": 2.4
+    },
+    {
+      "region_group": "Maluku",
+      "count": 242,
+      "proportion_pct": 2.12
+    },
+    {
+      "region_group": "Bali–Nusa Tenggara",
+      "count": 171,
+      "proportion_pct": 1.5
+    },
+    {
+      "region_group": "Jawa",
+      "count": 80,
+      "proportion_pct": 0.7
+    },
+    {
+      "region_group": "Kalimantan",
+      "count": 8,
+      "proportion_pct": 0.07
+    },
+    {
+      "region_group": "Tidak terpetakan",
+      "count": 0,
+      "proportion_pct": 0.0
+    }
+  ],
+  "indonesia_mainland_summary": {
+    "note": "Hanya episenter di dalam poligon daratan Indonesia (GADM v4.1); tidak termasuk gempa lepas pantai.",
+    "total_idn_mainland_events": 1622,
+    "pct_of_all_catalog": 14.22,
+    "ranking_7_groups": [
+      {
+        "region_group": "Papua",
+        "count": 551,
+        "pct_of_idn_mainland": 33.97,
+        "pct_of_all_catalog": 4.83
+      },
+      {
+        "region_group": "Sulawesi",
+        "count": 296,
+        "pct_of_idn_mainland": 18.25,
+        "pct_of_all_catalog": 2.6
+      },
+      {
+        "region_group": "Sumatra",
+        "count": 274,
+        "pct_of_idn_mainland": 16.89,
+        "pct_of_all_catalog": 2.4
+      },
+      {
+        "region_group": "Maluku",
+        "count": 242,
+        "pct_of_idn_mainland": 14.92,
+        "pct_of_all_catalog": 2.12
+      },
+      {
+        "region_group": "Bali–Nusa Tenggara",
+        "count": 171,
+        "pct_of_idn_mainland": 10.54,
+        "pct_of_all_catalog": 1.5
+      },
+      {
+        "region_group": "Jawa",
+        "count": 80,
+        "pct_of_idn_mainland": 4.93,
+        "pct_of_all_catalog": 0.7
+      },
+      {
+        "region_group": "Kalimantan",
+        "count": 8,
+        "pct_of_idn_mainland": 0.49,
+        "pct_of_all_catalog": 0.07
+      }
+    ],
+    "top_provinces": {
+      "IDN.23_1 (Papua)": 503,
+      "IDN.27_1 (Sulawesi Tengah)": 166,
+      "IDN.18_1 (Maluku Utara)": 134,
+      "IDN.19_1 (Maluku)": 108,
+      "IDN.32_1 (Sumatera Utara)": 89,
+      "IDN.20_1 (Nusa Tenggara Barat)": 85,
+      "IDN.1_1 (Aceh)": 79,
+      "IDN.21_1 (Nusa Tenggara Timur)": 78,
+      "IDN.29_1 (Sulawesi Utara)": 58,
+      "IDN.22_1 (Papua Barat)": 48,
+      "IDN.9_1 (Jawa Barat)": 44,
+      "IDN.30_1 (Sumatera Barat)": 42,
+      "IDN.25_1 (Sulawesi Barat)": 29,
+      "IDN.6_1 (Gorontalo)": 27,
+      "IDN.5_1 (Bengkulu)": 24
+    }
+  },
+  "neighbor_countries_breakdown": {
+    "PHL (Philippines)": 275,
+    "PNG (Papua New Guinea)": 64,
+    "TLS (Timor-Leste)": 10,
+    "MYS (Malaysia)": 2
+  },
+  "magnitude_bands": {
+    "4.5-<5.0": 8763,
+    "5.0-<6.0": 2440,
+    "6.0-<7.0": 178,
+    ">=7.0": 23
+  },
+  "depth_bands": {
+    "dangkal": 8101,
+    "menengah": 2946,
+    "dalam": 357
+  },
+  "yearly_trends_by_region": {
+    "2016": {
+      "is_partial": false,
+      "cutoff_utc": null,
+      "total": 766,
+      "by_region": {
+        "Papua": 31,
+        "Lepas pantai": 658,
+        "Jawa": 5,
+        "Sulawesi": 9,
+        "Maluku": 17,
+        "Sumatra": 19,
+        "Negara tetangga": 19,
+        "Bali–Nusa Tenggara": 8
+      }
+    },
+    "2017": {
+      "is_partial": false,
+      "cutoff_utc": null,
+      "total": 845,
+      "by_region": {
+        "Lepas pantai": 656,
+        "Sumatra": 42,
+        "Papua": 40,
+        "Sulawesi": 47,
+        "Bali–Nusa Tenggara": 10,
+        "Jawa": 7,
+        "Maluku": 18,
+        "Negara tetangga": 25
+      }
+    },
+    "2018": {
+      "is_partial": false,
+      "cutoff_utc": null,
+      "total": 1040,
+      "by_region": {
+        "Lepas pantai": 802,
+        "Sulawesi": 81,
+        "Negara tetangga": 11,
+        "Papua": 47,
+        "Maluku": 15,
+        "Sumatra": 29,
+        "Bali–Nusa Tenggara": 49,
+        "Jawa": 6
+      }
+    },
+    "2019": {
+      "is_partial": false,
+      "cutoff_utc": null,
+      "total": 1401,
+      "by_region": {
+        "Lepas pantai": 1060,
+        "Papua": 95,
+        "Bali–Nusa Tenggara": 14,
+        "Sumatra": 17,
+        "Maluku": 44,
+        "Sulawesi": 31,
+        "Jawa": 7,
+        "Negara tetangga": 132,
+        "Kalimantan": 1
+      }
+    },
+    "2020": {
+      "is_partial": false,
+      "cutoff_utc": null,
+      "total": 822,
+      "by_region": {
+        "Lepas pantai": 698,
+        "Sumatra": 24,
+        "Papua": 30,
+        "Jawa": 10,
+        "Negara tetangga": 13,
+        "Sulawesi": 18,
+        "Maluku": 16,
+        "Bali–Nusa Tenggara": 12,
+        "Kalimantan": 1
+      }
+    },
+    "2021": {
+      "is_partial": false,
+      "cutoff_utc": null,
+      "total": 1034,
+      "by_region": {
+        "Lepas pantai": 877,
+        "Papua": 38,
+        "Maluku": 24,
+        "Sulawesi": 24,
+        "Negara tetangga": 31,
+        "Sumatra": 22,
+        "Bali–Nusa Tenggara": 12,
+        "Jawa": 6
+      }
+    },
+    "2022": {
+      "is_partial": false,
+      "cutoff_utc": null,
+      "total": 1059,
+      "by_region": {
+        "Lepas pantai": 891,
+        "Papua": 61,
+        "Maluku": 23,
+        "Sulawesi": 10,
+        "Bali–Nusa Tenggara": 6,
+        "Jawa": 12,
+        "Negara tetangga": 18,
+        "Sumatra": 38
+      }
+    },
+    "2023": {
+      "is_partial": false,
+      "cutoff_utc": null,
+      "total": 1024,
+      "by_region": {
+        "Lepas pantai": 880,
+        "Papua": 54,
+        "Negara tetangga": 25,
+        "Jawa": 7,
+        "Bali–Nusa Tenggara": 12,
+        "Sumatra": 15,
+        "Maluku": 15,
+        "Sulawesi": 16
+      }
+    },
+    "2024": {
+      "is_partial": false,
+      "cutoff_utc": null,
+      "total": 829,
+      "by_region": {
+        "Lepas pantai": 703,
+        "Jawa": 9,
+        "Bali–Nusa Tenggara": 6,
+        "Sumatra": 14,
+        "Maluku": 32,
+        "Papua": 38,
+        "Sulawesi": 9,
+        "Negara tetangga": 14,
+        "Kalimantan": 4
+      }
+    },
+    "2025": {
+      "is_partial": false,
+      "cutoff_utc": null,
+      "total": 1006,
+      "by_region": {
+        "Lepas pantai": 822,
+        "Maluku": 24,
+        "Papua": 55,
+        "Negara tetangga": 27,
+        "Sumatra": 30,
+        "Sulawesi": 30,
+        "Bali–Nusa Tenggara": 16,
+        "Jawa": 2
+      }
+    },
+    "2026": {
+      "is_partial": true,
+      "cutoff_utc": "2026-12-15T16:17:11.230Z",
+      "total": 1578,
+      "by_region": {
+        "Lepas pantai": 1384,
+        "Papua": 62,
+        "Maluku": 14,
+        "Negara tetangga": 36,
+        "Sumatra": 24,
+        "Kalimantan": 2,
+        "Jawa": 9,
+        "Bali–Nusa Tenggara": 26,
+        "Sulawesi": 21
+      }
+    }
+  },
+  "historical_grids": {
+    "grid_2deg": {
+      "step_deg": 2,
+      "total_cells": 240,
+      "occupied_cells": 154,
+      "empty_cells": 86,
+      "empty_pct": 35.83,
+      "singleton_cells": 18,
+      "max_events_per_cell": 885,
+      "total_events_conserved": 11404
+    },
+    "grid_4deg": {
+      "step_deg": 4,
+      "total_cells": 60,
+      "occupied_cells": 51,
+      "empty_cells": 9,
+      "empty_pct": 15.0,
+      "singleton_cells": 3,
+      "max_events_per_cell": 1867,
+      "total_events_conserved": 11404
+    }
+  }
+}
