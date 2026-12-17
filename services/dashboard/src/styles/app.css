@@ -538,6 +538,49 @@
   background: #DCE2DF;
 }
 
+.map-canvas .maplibregl-ctrl-group {
+  display: flex;
+  flex-direction: column;
+  box-shadow: none;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+
+.map-canvas .maplibregl-ctrl-group button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  color: var(--ink);
+  background: var(--surface);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.map-canvas .maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--line);
+}
+
+.map-canvas .maplibregl-ctrl-group button:not(:disabled):hover {
+  background: var(--paper);
+}
+
+.map-canvas .maplibregl-ctrl-group button.map-recenter-btn.is-moved {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.map-canvas .maplibregl-ctrl-group button.map-recenter-btn.is-moved:not(:disabled):hover {
+  background: #E8D8C8;
+  color: var(--primary-hover);
+}
+
+.map-canvas .maplibregl-ctrl-group button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
 .map-preview-card {
   position: absolute;
   z-index: 20;
@@ -1333,6 +1376,11 @@
   .map-canvas {
     height: 60dvh;
     min-height: 320px;
+  }
+
+  .map-canvas .maplibregl-ctrl-group button {
+    width: 44px;
+    height: 44px;
   }
 
   .map-preview-card {

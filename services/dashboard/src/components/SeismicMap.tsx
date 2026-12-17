@@ -116,6 +116,64 @@ interface MapPreviewState {
 }
 
 const EMPTY_FC: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
+const DEFAULT_MAP_CENTER: [number, number] = [118.0, -2.0];
+const DEFAULT_MAP_ZOOM = 4.0;
+
+function isViewShifted(map: maplibregl.Map): boolean {
+  const c = map.getCenter();
+  return (
+    Math.abs(map.getZoom() - DEFAULT_MAP_ZOOM) > 0.15 ||
+    Math.abs(c.lng - DEFAULT_MAP_CENTER[0]) > 0.8 ||
+    Math.abs(c.lat - DEFAULT_MAP_CENTER[1]) > 0.8
+  );
+}
+
+class RecenterMapControl implements maplibregl.IControl {
+  private container: HTMLDivElement | null = null;
+  private button: HTMLButtonElement | null = null;
+  private onRecenter: () => void;
+
+  constructor(onRecenter: () => void) {
+    this.onRecenter = onRecenter;
+  }
+
+  onAdd(): HTMLElement {
+    const container = document.createElement("div");
+    container.className = "maplibregl-ctrl maplibregl-ctrl-group";
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "map-recenter-btn";
+    btn.setAttribute("aria-label", "Tengahkan ulang peta ke Nusantara");
+    btn.title = "Tengahkan ulang peta";
+    btn.innerHTML =
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<circle cx="12" cy="12" r="5" />' +
+      '<circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />' +
+      '<line x1="12" y1="2.5" x2="12" y2="5.5" />' +
+      '<line x1="12" y1="18.5" x2="12" y2="21.5" />' +
+      '<line x1="2.5" y1="12" x2="5.5" y2="12" />' +
+      '<line x1="18.5" y1="12" x2="21.5" y2="12" />' +
+      "</svg>";
+    btn.addEventListener("click", () => this.onRecenter());
+
+    container.appendChild(btn);
+    this.container = container;
+    this.button = btn;
+    return container;
+  }
+
+  onRemove(): void {
+    this.container?.remove();
+    this.container = null;
+    this.button = null;
+  }
+
+  setMoved(moved: boolean): void {
+    if (!this.button) return;
+    this.button.classList.toggle("is-moved", moved);
+  }
+}
 
 function buildGraticule(): GeoJSON.FeatureCollection {
   const features: GeoJSON.Feature[] = [];
@@ -437,13 +495,34 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
           },
         ],
       },
-      center: [118.0, -2.0],
-      zoom: 4.0,
+      center: DEFAULT_MAP_CENTER,
+      zoom: DEFAULT_MAP_ZOOM,
       minZoom: 3.0,
       maxZoom: 12.0,
     });
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+
+    const recenterCtrl = new RecenterMapControl(() => {
+      setPreview(null);
+      const reducedMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      map.easeTo({
+        center: DEFAULT_MAP_CENTER,
+        zoom: DEFAULT_MAP_ZOOM,
+        bearing: 0,
+        pitch: 0,
+        duration: reducedMotion ? 0 : 450,
+      });
+    });
+    map.addControl(recenterCtrl, "top-right");
+
+    const syncRecenterState = () => {
+      recenterCtrl.setMoved(isViewShifted(map));
+    };
+    map.on("moveend", syncRecenterState);
+    map.on("zoomend", syncRecenterState);
 
     const openClusterPreview = (feat: maplibregl.MapGeoJSONFeature, pinned: boolean) => {
       const props = (feat.properties || {}) as Record<string, unknown>;
