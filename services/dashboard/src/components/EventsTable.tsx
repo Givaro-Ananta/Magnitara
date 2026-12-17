@@ -1,8 +1,10 @@
 import React, { useState } from "react";
-import { EventItem, EventsListResponse } from "../types";
+import { buildExportUrl } from "../api/client";
+import { EventItem, EventsListResponse, FilterState } from "../types";
 import { fmtDepth, fmtDistanceKm, fmtInt, fmtMag, fmtPlaceId, fmtRegionNameId, fmtUtc } from "../utils/format";
 
 export interface EventsTableProps {
+  filters: FilterState;
   data: EventsListResponse | null;
   loading: boolean;
   error: string | null;
@@ -24,6 +26,7 @@ function formatNearestCell(ev: EventItem): string {
 }
 
 export const EventsTable: React.FC<EventsTableProps> = ({
+  filters,
   data,
   loading,
   error,
@@ -39,6 +42,8 @@ export const EventsTable: React.FC<EventsTableProps> = ({
   const page = data?.page ?? 1;
   const perPage = data?.per_page ?? 25;
   const totalPages = Math.max(1, Math.ceil(total / perPage));
+  const csvHref = buildExportUrl(filters, "csv");
+  const geoJsonHref = buildExportUrl(filters, "geojson");
 
   return (
     <section className="panel col-12 data-panel" aria-label="Daftar kejadian gempa">
@@ -58,6 +63,26 @@ export const EventsTable: React.FC<EventsTableProps> = ({
           >
             Kolom pulau terdekat
           </button>
+          {total > 0 && (
+            <>
+              <a
+                className="btn btn-chip export-link-btn"
+                href={csvHref}
+                download
+                aria-label={`Unduh ${fmtInt(total)} kejadian terfilter dalam format CSV`}
+              >
+                Unduh CSV
+              </a>
+              <a
+                className="btn btn-chip export-link-btn"
+                href={geoJsonHref}
+                download
+                aria-label={`Unduh ${fmtInt(total)} kejadian terfilter dalam format GeoJSON`}
+              >
+                Unduh GeoJSON
+              </a>
+            </>
+          )}
           {data && <span className="panel-sub">Total: {fmtInt(total)} kejadian</span>}
         </div>
       </div>

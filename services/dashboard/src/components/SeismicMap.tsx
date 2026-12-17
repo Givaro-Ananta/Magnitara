@@ -1675,9 +1675,116 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
       )}
 
       {layerMode === "grid" && (
-        <div className="map-note">
-          Grid historis {gridStep}° bersifat eksplorasi sekunder terhadap klasifikasi wilayah. Sel kosong tidak membuktikan nihil gempa.
-        </div>
+        <>
+          <div className="map-legend" aria-label="Legenda kepadatan grid historis">
+            <strong>Kepadatan sel ({gridStep}°):</strong>
+            {(
+              [
+                { label: "1-19", color: "#EFE2D5" },
+                { label: "20-99", color: "#D2AC88" },
+                { label: "100-399", color: "#A87248" },
+                { label: ">=400 kejadian", color: "#7A4B2A" },
+              ] as const
+            ).map((step) => (
+              <span key={step.label} className="legend-item">
+                <span
+                  className="grid-swatch"
+                  style={{ background: step.color }}
+                  aria-hidden="true"
+                />
+                <span>{step.label}</span>
+              </span>
+            ))}
+          </div>
+
+          {gridData?.metrics && (
+            <div className="grid-metrics-box" aria-label="Metrik kepadatan dan sparsity grid historis">
+              <div className="grid-metrics-strip">
+                <div className="grid-metric-tile">
+                  <span className="stat-label">Sel terisi ({gridStep}°)</span>
+                  <strong className="grid-metric-val">
+                    {fmtInt(gridData.metrics.occupied_cells)} / {fmtInt(gridData.metrics.total_grid_cells)}
+                  </strong>
+                  <span className="stat-meta">Okupansi {fmtPct(gridData.metrics.occupancy_pct)}</span>
+                </div>
+                <div className="grid-metric-tile">
+                  <span className="stat-label">Sparsity (sel kosong)</span>
+                  <strong className="grid-metric-val">{fmtPct(gridData.metrics.sparsity_pct)}</strong>
+                  <span className="stat-meta">{fmtInt(gridData.metrics.empty_cells)} sel tanpa catatan</span>
+                </div>
+                <div className="grid-metric-tile">
+                  <span className="stat-label">Rata-rata / median per sel</span>
+                  <strong className="grid-metric-val">
+                    {fmtMag(gridData.metrics.mean_events_per_occupied_cell)} / {fmtMag(gridData.metrics.median_events_per_occupied_cell)}
+                  </strong>
+                  <span className="stat-meta">P90: {fmtInt(gridData.metrics.p90_events_per_occupied_cell)} kejadian</span>
+                </div>
+                <div className="grid-metric-tile">
+                  <span className="stat-label">Kepadatan maksimum sel</span>
+                  <strong className="grid-metric-val">{fmtInt(gridData.metrics.max_events_in_cell)}</strong>
+                  <span className="stat-meta">Dari {fmtInt(gridData.metrics.total_events)} kejadian filter aktif</span>
+                </div>
+              </div>
+
+              {gridData.comparison && gridData.comparison.length > 0 && (
+                <div className="data-table-wrap">
+                  <table className="data-table grid-compare-table">
+                    <thead>
+                      <tr>
+                        <th>Kandidat grid</th>
+                        <th className="num">Sel terisi</th>
+                        <th className="num">Sparsity</th>
+                        <th className="num">Rata-rata / sel</th>
+                        <th className="num">Median / sel</th>
+                        <th className="num">Maks / sel</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {gridData.comparison.map((row) => {
+                        const isActive = row.step_deg === gridStep;
+                        return (
+                          <tr
+                            key={row.step_deg}
+                            className={`clickable-row${isActive ? " is-active-filter" : ""}`}
+                            onClick={() => onGridStepChange(row.step_deg)}
+                          >
+                            <td>
+                              <button
+                                type="button"
+                                className="row-action-btn"
+                                aria-pressed={isActive}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onGridStepChange(row.step_deg);
+                                }}
+                              >
+                                Grid {row.step_deg}° ({fmtInt(row.total_grid_cells)} sel)
+                                {isActive ? " · Aktif" : ""}
+                              </button>
+                            </td>
+                            <td className="num">
+                              {fmtInt(row.occupied_cells)} ({fmtPct(row.occupancy_pct)})
+                            </td>
+                            <td className="num">{fmtPct(row.sparsity_pct)}</td>
+                            <td className="num">{fmtMag(row.mean_events_per_occupied_cell)}</td>
+                            <td className="num">{fmtMag(row.median_events_per_occupied_cell)}</td>
+                            <td className="num">
+                              <strong>{fmtInt(row.max_events_in_cell)}</strong>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="map-note">
+            Grid historis {gridStep}° bersifat eksplorasi sekunder terhadap klasifikasi wilayah. Sel kosong tidak membuktikan nihil gempa.
+          </div>
+        </>
       )}
     </section>
   );

@@ -79,6 +79,109 @@ pub struct GridQuery {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct ExportQuery {
+    #[serde(flatten)]
+    pub filter: SharedFilterParams,
+    pub format: Option<String>,
+}
+
+pub fn resolve_export_format(raw: Option<&str>) -> &'static str {
+    match raw.map(str::trim).map(str::to_ascii_lowercase).as_deref() {
+        Some("geojson") => "geojson",
+        _ => "csv",
+    }
+}
+
+pub fn escape_csv_cell(raw: &str) -> String {
+    if raw.contains([',', '"', '\n', '\r']) {
+        format!("\"{}\"", raw.replace('"', "\"\""))
+    } else {
+        raw.to_owned()
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct GridDensityMetrics {
+    pub step_deg: i32,
+    pub total_grid_cells: usize,
+    pub occupied_cells: usize,
+    pub empty_cells: usize,
+    pub occupancy_pct: f64,
+    pub sparsity_pct: f64,
+    pub total_events: i64,
+    pub mean_events_per_occupied_cell: f64,
+    pub median_events_per_occupied_cell: f64,
+    pub p90_events_per_occupied_cell: f64,
+    pub max_events_in_cell: i64,
+}
+
+pub fn compute_grid_density_stats(
+    step_deg: i32,
+    total_grid_cells: usize,
+    counts: &[i64],
+) -> GridDensityMetrics {
+    let occupied_cells = counts.len();
+    let empty_cells = total_grid_cells.saturating_sub(occupied_cells);
+    let total_events: i64 = counts.iter().sum();
+
+    let round2 = |v: f64| -> f64 { (v * 100.0).round() / 100.0 };
+    let occupancy_pct = if total_grid_cells > 0 {
+        round2((occupied_cells as f64) * 100.0 / (total_grid_cells as f64))
+    } else {
+        0.0
+    };
+    let sparsity_pct = if total_grid_cells > 0 {
+        round2(100.0 - occupancy_pct)
+    } else {
+        0.0
+    };
+
+    if occupied_cells == 0 {
+        return GridDensityMetrics {
+            step_deg,
+            total_grid_cells,
+            occupied_cells: 0,
+            empty_cells,
+            occupancy_pct: 0.0,
+            sparsity_pct: if total_grid_cells > 0 { 100.0 } else { 0.0 },
+            total_events: 0,
+            mean_events_per_occupied_cell: 0.0,
+            median_events_per_occupied_cell: 0.0,
+            p90_events_per_occupied_cell: 0.0,
+            max_events_in_cell: 0,
+        };
+    }
+
+    let mut sorted = counts.to_vec();
+    sorted.sort_unstable();
+    let mean = round2((total_events as f64) / (occupied_cells as f64));
+    let median = if occupied_cells % 2 == 1 {
+        sorted[occupied_cells / 2] as f64
+    } else {
+        round2(((sorted[occupied_cells / 2 - 1] + sorted[occupied_cells / 2]) as f64) / 2.0)
+    };
+    let p90_idx = (((occupied_cells as f64) * 0.90).ceil() as usize)
+        .saturating_sub(1)
+        .min(occupied_cells - 1);
+    let p90 = sorted[p90_idx] as f64;
+    let max_cell = *sorted.last().unwrap_or(&0);
+
+    GridDensityMetrics {
+        step_deg,
+        total_grid_cells,
+        occupied_cells,
+        empty_cells,
+        occupancy_pct,
+        sparsity_pct,
+        total_events,
+        mean_events_per_occupied_cell: mean,
+        median_events_per_occupied_cell: median,
+        p90_events_per_occupied_cell: p90,
+        max_events_in_cell: max_cell,
+    }
+}
+
+#[derive(Debug, Deserialize)]
 pub struct NearestIslandsQuery {
     #[serde(flatten)]
     pub filter: SharedFilterParams,
@@ -786,37 +889,58 @@ pub async fn analytics_grid(AxumQuery(q): AxumQuery<GridQuery>) -> laravel::Resu
         Some(4) => 4,
         _ => 2,
     };
-    let n_lon = 48 / step;
-    let n_lat = 20 / step;
 
+    // Query at 2-degree base resolution once, then roll up cleanly into 4-degree cells
+    // so both grid candidates share exact counts and sparsity comparison with one DB round-trip.
     let sql = format!(
         "SELECT \
-            LEAST(FLOOR((lon - 94.0) / {step}.0)::int, {max_ix}) AS ix, \
-            LEAST(FLOOR((lat - (-12.0)) / {step}.0)::int, {max_iy}) AS iy, \
+            GREATEST(0, LEAST(FLOOR((lon - 94.0) / 2.0)::int, 23)) AS ix2, \
+            GREATEST(0, LEAST(FLOOR((lat - (-12.0)) / 2.0)::int, 9)) AS iy2, \
             COUNT(*)::bigint AS cnt \
          FROM {table} \
          WHERE {} \
-         GROUP BY 1, 2 \
-         ORDER BY cnt DESC",
-        built.where_sql,
-        max_ix = n_lon - 1,
-        max_iy = n_lat - 1
+         GROUP BY 1, 2",
+        built.where_sql
     );
     let rows = bind_params(conn.query(db::AssertSqlSafe(sql)), &built.params)
         .select()
         .await?;
 
-    let mut total = 0_i64;
-    let cells: Vec<Value> = rows
+    let mut cells_2: Vec<(i32, i32, i64)> = Vec::with_capacity(rows.len());
+    let mut map_4: BTreeMap<(i32, i32), i64> = BTreeMap::new();
+
+    for r in rows {
+        let ix2: i32 = r.try_get("ix2")?;
+        let iy2: i32 = r.try_get("iy2")?;
+        let cnt: i64 = r.try_get("cnt")?;
+        cells_2.push((ix2, iy2, cnt));
+        *map_4.entry((ix2 / 2, iy2 / 2)).or_insert(0) += cnt;
+    }
+
+    cells_2.sort_by(|a, b| b.2.cmp(&a.2).then_with(|| a.0.cmp(&b.0)).then_with(|| a.1.cmp(&b.1)));
+    let mut cells_4: Vec<(i32, i32, i64)> = map_4
         .into_iter()
-        .map(|r| -> laravel::Result<Value> {
-            let ix: i32 = r.try_get("ix")?;
-            let iy: i32 = r.try_get("iy")?;
-            let cnt: i64 = r.try_get("cnt")?;
-            total += cnt;
+        .map(|((ix, iy), cnt)| (ix, iy, cnt))
+        .collect();
+    cells_4.sort_by(|a, b| b.2.cmp(&a.2).then_with(|| a.0.cmp(&b.0)).then_with(|| a.1.cmp(&b.1)));
+
+    let counts_2: Vec<i64> = cells_2.iter().map(|c| c.2).collect();
+    let counts_4: Vec<i64> = cells_4.iter().map(|c| c.2).collect();
+    let metrics_2 = compute_grid_density_stats(2, 24 * 10, &counts_2);
+    let metrics_4 = compute_grid_density_stats(4, 12 * 5, &counts_4);
+
+    let (active_cells, active_metrics) = if step == 4 {
+        (&cells_4, &metrics_4)
+    } else {
+        (&cells_2, &metrics_2)
+    };
+
+    let cells: Vec<Value> = active_cells
+        .iter()
+        .map(|&(ix, iy, cnt)| {
             let min_lon = 94.0 + f64::from(ix * step);
             let min_lat = -12.0 + f64::from(iy * step);
-            Ok(json!({
+            json!({
                 "ix": ix,
                 "iy": iy,
                 "min_lon": min_lon,
@@ -824,19 +948,208 @@ pub async fn analytics_grid(AxumQuery(q): AxumQuery<GridQuery>) -> laravel::Resu
                 "min_lat": min_lat,
                 "max_lat": min_lat + f64::from(step),
                 "count": cnt
-            }))
+            })
         })
-        .collect::<laravel::Result<Vec<_>>>()?;
+        .collect();
 
     metrics::record_request("analytics_grid", 200, t0.elapsed().as_secs_f64());
     Ok(Json(json!({
         "dataset": built.namespace.as_str(),
         "step_deg": step,
-        "total_grid_cells": n_lon * n_lat,
-        "occupied_cells": cells.len(),
-        "total_events": total,
+        "total_grid_cells": active_metrics.total_grid_cells,
+        "occupied_cells": active_metrics.occupied_cells,
+        "total_events": active_metrics.total_events,
+        "metrics": active_metrics,
+        "comparison": [metrics_2, metrics_4],
         "cells": cells
     })))
+}
+
+#[derive(Debug, Serialize)]
+struct ExportGeoJsonProps {
+    source: String,
+    source_event_id: String,
+    event_time_utc: String,
+    magnitude: Option<f64>,
+    magnitude_type: Option<String>,
+    depth_km: Option<f64>,
+    mag_band: String,
+    depth_band: String,
+    is_depth_extreme: bool,
+    region_group: String,
+    region_code: String,
+    region_name: Option<String>,
+    country_iso: Option<String>,
+    nearest_island_group: Option<String>,
+    nearest_island_name: Option<String>,
+    nearest_island_distance_km: Option<f64>,
+    place: Option<String>,
+    source_url: Option<String>,
+    mode: String,
+}
+
+#[derive(Debug, Serialize)]
+struct ExportGeoJsonFeature {
+    #[serde(rename = "type")]
+    feature_type: &'static str,
+    id: String,
+    geometry: GeoJsonPoint,
+    properties: ExportGeoJsonProps,
+}
+
+#[derive(Debug, Serialize)]
+struct ExportGeoJsonMetadata {
+    service: &'static str,
+    dataset: &'static str,
+    count: usize,
+    disclaimer: &'static str,
+}
+
+#[derive(Debug, Serialize)]
+struct ExportGeoJsonCollection {
+    #[serde(rename = "type")]
+    collection_type: &'static str,
+    metadata: ExportGeoJsonMetadata,
+    features: Vec<ExportGeoJsonFeature>,
+}
+
+pub async fn export_events(AxumQuery(q): AxumQuery<ExportQuery>) -> laravel::Result<Response> {
+    let t0 = Instant::now();
+    let built = q.filter.build();
+    let table = built.namespace.events_current_table();
+    let dataset = built.namespace.as_str();
+    let fmt = resolve_export_format(q.format.as_deref());
+    let conn = db::default_connection()?;
+
+    let sql = format!(
+        "SELECT source, source_event_id, \
+                to_char(event_time_utc AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS event_time_utc, \
+                lat, lon, depth_km, magnitude, magnitude_type, mag_band, depth_band, \
+                is_depth_extreme, region_group, region_code, region_name, country_iso, \
+                nearest_island_group, nearest_island_name, nearest_island_distance_km, \
+                source_attributes->>'place' AS place, source_url, mode \
+         FROM {table} \
+         WHERE {} \
+         ORDER BY event_time_utc DESC \
+         LIMIT 30000",
+        built.where_sql
+    );
+    let rows = bind_params(conn.query(db::AssertSqlSafe(sql)), &built.params)
+        .select()
+        .await?;
+
+    if fmt == "geojson" {
+        let mut features: Vec<ExportGeoJsonFeature> = Vec::with_capacity(rows.len());
+        for r in rows {
+            let lon: f64 = r.try_get("lon")?;
+            let lat: f64 = r.try_get("lat")?;
+            let depth_km: Option<f64> = r.try_get("depth_km")?;
+            let event_id: String = r.try_get("source_event_id")?;
+            features.push(ExportGeoJsonFeature {
+                feature_type: "Feature",
+                id: event_id.clone(),
+                geometry: GeoJsonPoint {
+                    geom_type: "Point",
+                    coordinates: (lon, lat, depth_km),
+                },
+                properties: ExportGeoJsonProps {
+                    source: r.try_get("source")?,
+                    source_event_id: event_id,
+                    event_time_utc: r.try_get("event_time_utc")?,
+                    magnitude: r.try_get("magnitude")?,
+                    magnitude_type: r.try_get("magnitude_type")?,
+                    depth_km,
+                    mag_band: r.try_get("mag_band")?,
+                    depth_band: r.try_get("depth_band")?,
+                    is_depth_extreme: r.try_get("is_depth_extreme")?,
+                    region_group: r.try_get("region_group")?,
+                    region_code: r.try_get("region_code")?,
+                    region_name: r.try_get("region_name")?,
+                    country_iso: r.try_get("country_iso")?,
+                    nearest_island_group: r.try_get("nearest_island_group")?,
+                    nearest_island_name: r.try_get("nearest_island_name")?,
+                    nearest_island_distance_km: r.try_get("nearest_island_distance_km")?,
+                    place: r.try_get("place")?,
+                    source_url: r.try_get("source_url")?,
+                    mode: r.try_get("mode")?,
+                },
+            });
+        }
+        let payload = ExportGeoJsonCollection {
+            collection_type: "FeatureCollection",
+            metadata: ExportGeoJsonMetadata {
+                service: "Magnitara",
+                dataset,
+                count: features.len(),
+                disclaimer: "Katalog gempa USGS tercatat (M >= 4,5). Bukan prediksi gempa, bukan peringatan dini tsunami, dan bukan tingkat bahaya.",
+            },
+            features,
+        };
+        let body = serde_json::to_string(&payload)
+            .map_err(|e| laravel::Error::msg(format!("geojson export serialize error: {e}")))?;
+
+        let filename = format!("attachment; filename=\"magnitara-events-{dataset}.geojson\"");
+        metrics::record_request("events_export_geojson", 200, t0.elapsed().as_secs_f64());
+        return Ok((
+            StatusCode::OK,
+            [
+                (header::CONTENT_TYPE, "application/geo+json; charset=utf-8".to_owned()),
+                (header::CONTENT_DISPOSITION, filename),
+            ],
+            body,
+        )
+            .into_response());
+    }
+
+    let mut out = String::with_capacity(rows.len() * 192 + 256);
+    out.push_str(
+        "source,source_event_id,event_time_utc,lat,lon,depth_km,magnitude,magnitude_type,\
+         mag_band,depth_band,is_depth_extreme,region_group,region_code,region_name,country_iso,\
+         nearest_island_group,nearest_island_name,nearest_island_distance_km,place,source_url,mode\r\n",
+    );
+
+    let opt_f64 = |v: Option<f64>| v.map(|x| x.to_string()).unwrap_or_default();
+    let opt_str = |v: Option<String>| v.map(|s| escape_csv_cell(&s)).unwrap_or_default();
+
+    for r in rows {
+        let fields = [
+            escape_csv_cell(&r.try_get::<String>("source")?),
+            escape_csv_cell(&r.try_get::<String>("source_event_id")?),
+            escape_csv_cell(&r.try_get::<String>("event_time_utc")?),
+            r.try_get::<f64>("lat")?.to_string(),
+            r.try_get::<f64>("lon")?.to_string(),
+            opt_f64(r.try_get::<Option<f64>>("depth_km")?),
+            opt_f64(r.try_get::<Option<f64>>("magnitude")?),
+            opt_str(r.try_get::<Option<String>>("magnitude_type")?),
+            escape_csv_cell(&r.try_get::<String>("mag_band")?),
+            escape_csv_cell(&r.try_get::<String>("depth_band")?),
+            r.try_get::<bool>("is_depth_extreme")?.to_string(),
+            escape_csv_cell(&r.try_get::<String>("region_group")?),
+            escape_csv_cell(&r.try_get::<String>("region_code")?),
+            opt_str(r.try_get::<Option<String>>("region_name")?),
+            opt_str(r.try_get::<Option<String>>("country_iso")?),
+            opt_str(r.try_get::<Option<String>>("nearest_island_group")?),
+            opt_str(r.try_get::<Option<String>>("nearest_island_name")?),
+            opt_f64(r.try_get::<Option<f64>>("nearest_island_distance_km")?),
+            opt_str(r.try_get::<Option<String>>("place")?),
+            opt_str(r.try_get::<Option<String>>("source_url")?),
+            escape_csv_cell(&r.try_get::<String>("mode")?),
+        ];
+        out.push_str(&fields.join(","));
+        out.push_str("\r\n");
+    }
+
+    let filename = format!("attachment; filename=\"magnitara-events-{dataset}.csv\"");
+    metrics::record_request("events_export_csv", 200, t0.elapsed().as_secs_f64());
+    Ok((
+        StatusCode::OK,
+        [
+            (header::CONTENT_TYPE, "text/csv; charset=utf-8".to_owned()),
+            (header::CONTENT_DISPOSITION, filename),
+        ],
+        out,
+    )
+        .into_response())
 }
 
 pub async fn feed_status() -> laravel::Result<Json<Value>> {
@@ -1052,7 +1365,9 @@ pub async fn analytics_nearest_islands(
 
 #[cfg(test)]
 mod tests {
-    use super::resolve_threshold_km;
+    use super::{
+        compute_grid_density_stats, escape_csv_cell, resolve_export_format, resolve_threshold_km,
+    };
 
     #[test]
     fn nearest_island_threshold_defaults_and_bounds() {
@@ -1063,5 +1378,36 @@ mod tests {
         assert_eq!(resolve_threshold_km(Some(-10.0), None), Some(100.0));
         assert_eq!(resolve_threshold_km(Some(f64::NAN), None), Some(100.0));
         assert_eq!(resolve_threshold_km(Some(99999.0), None), Some(5000.0));
+    }
+
+    #[test]
+    fn grid_density_and_sparsity_invariants() {
+        let empty = compute_grid_density_stats(2, 240, &[]);
+        assert_eq!(empty.occupied_cells, 0);
+        assert_eq!(empty.empty_cells, 240);
+        assert_eq!(empty.sparsity_pct, 100.0);
+
+        let stats = compute_grid_density_stats(4, 60, &[10, 20, 30, 100]);
+        assert_eq!(stats.occupied_cells, 4);
+        assert_eq!(stats.empty_cells, 56);
+        assert_eq!(stats.total_events, 160);
+        assert_eq!(stats.mean_events_per_occupied_cell, 40.0);
+        assert_eq!(stats.median_events_per_occupied_cell, 25.0);
+        assert_eq!(stats.max_events_in_cell, 100);
+        assert!((stats.occupancy_pct + stats.sparsity_pct - 100.0).abs() < 0.02);
+    }
+
+    #[test]
+    fn export_format_and_csv_escaping_rfc4180() {
+        assert_eq!(resolve_export_format(None), "csv");
+        assert_eq!(resolve_export_format(Some("CSV")), "csv");
+        assert_eq!(resolve_export_format(Some("geojson")), "geojson");
+        assert_eq!(resolve_export_format(Some("GEOJSON")), "geojson");
+        assert_eq!(resolve_export_format(Some("xml")), "csv");
+
+        assert_eq!(escape_csv_cell("Sumatra"), "Sumatra");
+        assert_eq!(escape_csv_cell("12 km E of Bitung, Indonesia"), "\"12 km E of Bitung, Indonesia\"");
+        assert_eq!(escape_csv_cell("say \"hi\""), "\"say \"\"hi\"\"\"");
+        assert_eq!(escape_csv_cell("line1\nline2"), "\"line1\nline2\"");
     }
 }

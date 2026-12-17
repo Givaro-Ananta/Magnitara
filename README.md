@@ -1,7 +1,7 @@
 # Magnitara
 
 [![Magnitara CI](https://github.com/Givaro-Ananta/Magnitara/actions/workflows/ci.yml/badge.svg)](https://github.com/Givaro-Ananta/Magnitara/actions/workflows/ci.yml)
-![Release](https://img.shields.io/badge/release-v1.3.0-7a4b2a)
+![Release](https://img.shields.io/badge/release-v1.4.0-7a4b2a)
 ![Rust](https://img.shields.io/badge/Laravel%20Rust-0.3.0%20%7C%20Rust%201.100.1-b45309)
 ![PostGIS](https://img.shields.io/badge/PostGIS-16--3.4-5d371d)
 ![Frontend](https://img.shields.io/badge/Dashboard-React%2019%20%2B%20MapLibre%20GL-261c15)
@@ -74,7 +74,8 @@ Diagram arsitektur berikut menjelaskan alur data dan 11 komponen utama pada plat
 
 ## Fitur Dashboard
 
-- **Peta Sebaran Episenter (MapLibre GL JS):** basemap vektor mandiri dari poligon beku GADM v4.1 dan garis lintang/bujur 4° (tanpa kunci API pihak ketiga), lingkaran cluster netral, pratinjau hover/klik untuk cluster, titik tunggal, poligon wilayah, dan sel grid historis (`2°`/`4°`), serta tombol `Perbesar area` dan `Detail terkuat` yang langsung mengurai cluster ke titik episenter asli.
+- **Peta Sebaran Episenter & Grid Sparsity `2°` vs `4°` (MapLibre GL JS):** basemap vektor mandiri dari poligon beku GADM v4.1 dan garis lintang/bujur 4° (tanpa kunci API pihak ketiga), lingkaran cluster netral, pratinjau hover/klik untuk cluster, titik tunggal, poligon wilayah, dan sel grid historis (`2°`/`4°`) lengkap dengan legenda warna, 4 kartu metrik okupansi/sparsity, serta tabel perbandingan interaktif `2°` vs `4°` (PRD §3.2).
+- **Ekspor Data Terfilter (CSV & GeoJSON):** tombol `Unduh CSV` dan `Unduh GeoJSON` di panel *Daftar Kejadian* mengekspor langsung subset data sesuai seluruh filter aktif (termasuk 21 kolom lengkap beserta jarak pulau terdekat untuk kejadian lepas pantai dan penafian non-prediksi).
 - **Filter bersama tersinkron di URL:** mode (`Live`, `Historis`, `Replay`), periode cepat (`30 hari`, `1 tahun`, `2006-2026`) atau rentang tanggal kustom (UTC), wilayah, band magnitudo, dan band kedalaman.
 - **Statistik & Klasifikasi Wilayah:** 4 kartu ringkas, tabel peringkat 7 kelompok pulau daratan Indonesia + 3 kategori non-daratan yang direkonsiliasi 100%, lengkap dengan sparkline tahunan dan klik baris untuk menyaring peta.
 - **Analisis Pulau Terdekat (Fitur P1, Khusus Episenter Lepas Pantai):** toggle terpisah `Pulau Terdekat (Laut)` di panel wilayah, toggle `Kolom pulau terdekat` di daftar kejadian, dan baris jarak geodetik di laci detail. Jarak dihitung menggunakan `ST_Distance` WGS84 pada PostGIS terhadap subdivisi lossless poligon beku GADM v4.1 Indonesia (`17.870` sub-poligon) dengan ambang terukur (`<= 50 km`, `<= 100 km`, `<= 200 km`, `Semua jarak`), tanpa pernah melabeli episenter laut sebagai gempa daratan.
@@ -95,6 +96,11 @@ Rekonsiliasi 10 kategori wilayah (`22.164` kejadian, 100% cocok), distribusi ban
 Disajikan terpisah dari klasifikasi daratan melalui toggle `Pulau Terdekat (Laut)` dengan pilihan ambang jarak geodetik WGS84 (`<= 50 km`, `<= 100 km`, `<= 200 km`, `Semua jarak`) dan rekonsiliasi 100% terhadap seluruh `18.476` kejadian `Lepas pantai`:
 
 ![Analisis Pulau Terdekat Episenter Lepas Pantai](docs/screenshots/dashboard-nearest-islands.png)
+
+### Perbandingan Kepadatan & Sparsity Grid Historis `2°` vs `4°` (PRD §3.2)
+Lapisan `Grid historis` menampilkan perbandingan langsung kandidat ukuran sel `2°` (`240` sel, okupansi `71,67%`, sparsity `28,33%`, rata-rata `128,9` / median `44,5` / maks `1.572` kejadian per sel) terhadap `4°` (`60` sel, okupansi `86,67%`, sparsity `13,33%`, rata-rata `426,2` / median `200,5` / maks `3.510` kejadian per sel) secara real-time mengikuti filter aktif:
+
+![Peta Grid Historis dan Perbandingan Sparsity 2 Derajat vs 4 Derajat](docs/screenshots/dashboard-grid-sparsity.png)
 
 ### Detail Kejadian, Lokalisasi PUEBI & Riwayat Revisi
 Klik kejadian pada peta atau daftar langsung memusatkan episenter asli dan membuka laci detail berformat tanggal Indonesia, koordinat `LU/LS, BT/BB`, terjemahan lokasi PUEBI, serta riwayat revisi sumber:
@@ -228,13 +234,14 @@ Seluruh endpoint bersifat **read-only** (`GET`) dan menerima parameter filter be
 - `GET /metrics` : metrik Prometheus (jumlah permintaan & latensi)
 - `GET /api/v1/feed-status` : status polling feed USGS, usia data, dan indikator `is_stale`
 - `GET /api/v1/events` : daftar kejadian terpaginasi (`format=list`) atau FeatureCollection peta (`format=geojson`)
+- `GET /api/v1/events/export` : ekspor unduhan terfilter dalam format RFC 4180 CSV (`format=csv`, `21` kolom, mempertahankan `null` sebagai sel kosong) atau GeoJSON (`format=geojson` beserta metadata & penafian)
 - `GET /api/v1/events/{source}/{source_event_id}` : detail lengkap kejadian beserta riwayat revisi
 - `GET /api/v1/analytics/summary` : ringkasan total kejadian, magnitudo maksimum, kedalaman median/rentang, dan proporsi lepas pantai
 - `GET /api/v1/analytics/regions` : rekonsiliasi 10 kategori wilayah & peringkat 7 pulau daratan Indonesia
 - `GET /api/v1/analytics/nearest-islands` : analisis pulau Indonesia terdekat (geodetik WGS84) khusus episenter `Lepas pantai` dengan parameter `max_distance_km` (`50`, `100`, `200`) atau `unbounded=true`
 - `GET /api/v1/analytics/distributions` : distribusi band magnitudo dan band kedalaman
 - `GET /api/v1/analytics/trends` : seri waktu tahunan (`granularity=year`) atau bulanan (`granularity=month`)
-- `GET /api/v1/analytics/grid` : agregasi grid historis (`step=2` atau `step=4`)
+- `GET /api/v1/analytics/grid` : agregasi grid historis (`step=2` atau `step=4`) lengkap dengan metrik okupansi, sparsity, median/P90, dan perbandingan `2°` vs `4°`
 
 ---
 
@@ -243,16 +250,17 @@ Seluruh endpoint bersifat **read-only** (`GET`) dan menerima parameter filter be
 Seluruh pengujian dan benchmark dijalankan secara lokal pada tumpukan 11 container penuh (`docker compose --profile full`) di host Linux 11 GiB RAM. Artefak mentah tersimpan di `data/manifests/stage5_benchmark_v1.json` dan rincian lengkap di `Magnitara-Laporan-Stage-5.md`.
 
 ### 1. Uji Otomatis Unit, Linting & E2E
-- **Unit test Python (`pipeline`, `services/collector`, & integrasi PostGIS P1):** `26/26` lulus (`.venv/bin/python -m unittest discover -s tests -v`).
-- **Rust API (`services/api`):** `7/7` `cargo test` lulus; `cargo clippy --all-targets -- -D warnings` `0` peringatan; endpoint P1 `/api/v1/analytics/nearest-islands` terukur `p50 = 25,51 ms` dan `p95 = 52,86 ms` pada arsip penuh 21 tahun (`18.476` lepas pantai, `0` kebocoran ke daratan).
-- **Frontend Dashboard (`services/dashboard`):** `npm run build` (`tsc --noEmit && vite build`) lulus tanpa galat; uji Playwright E2E pada container produksi (`http://127.0.0.1:3000`) lulus untuk mode `Historis` (`2006-2026`, `22.164` kejadian, `M 8,4`), `Live` (`usgs_4.5_day`, `is_stale: false`), `Replay` (`994` kejadian terisolasi + banner `SIMULASI: bukan data produksi`), dan mobile `360px` (`4` tab bawah, `0` overflow horizontal, `0` galat JS, `0` respons HTTP `>= 400`).
+- **Unit test Python (`pipeline`, `services/collector`, integrasi PostGIS P1, grid sparsity & ekspor API):** `30/30` lulus (`.venv/bin/python -m unittest discover -s tests -v`).
+- **Rust API (`services/api`):** `9/9` `cargo test` lulus; `cargo clippy --all-targets -- -D warnings` `0` peringatan; endpoint P1 `/api/v1/analytics/nearest-islands` terukur `p50 = 25,51 ms` dan `p95 = 52,86 ms` (`18.476` lepas pantai), endpoint `/api/v1/analytics/grid` (`2°` + perbandingan `4°`) terukur `p95 = 14,81 ms`, serta ekspor penuh `22.164` kejadian `/api/v1/events/export` terukur `p95 = 196,38 ms` (CSV `5,69 MB`) dan `p95 = 170,89 ms` (GeoJSON `14,97 MB`, `magnitara-api` `91,53 MiB / 256 MiB`).
+- **Frontend Dashboard (`services/dashboard`):** `npm run build` (`tsc --noEmit && vite build`) lulus tanpa galat; uji Playwright E2E pada container produksi (`http://127.0.0.1:3000`) lulus untuk mode `Historis` (`2006-2026`, `22.164` kejadian, `M 8,4`), lapisan `Grid historis` (`2°` vs `4°` interaktif), unduhan browser asli `Unduh CSV` (`5,69 MB`) dan `Unduh GeoJSON` (`14,97 MB`), `Live` (`usgs_4.5_day`, `is_stale: false`), `Replay` (`994` kejadian terisolasi + banner `SIMULASI: bukan data produksi`), dan mobile `360px` (`4` tab bawah, target sentuh `>= 44px`, `0` overflow horizontal, `0` galat JS, `0` respons HTTP `>= 400`).
 
 ### 2. Benchmark Latensi API & Replay Stres (Terukur)
 
 | Metrik Pengukuran | Target PRD v2 | Hasil Terukur | Status |
 |---|---|---|---|
 | API `GET /api/v1/events?format=geojson` (`22.164` titik penuh 2006-2026, `N=30`) | `p95 <= 1.000 ms` | `p50 = 248,48 ms`, **`p95 = 281,19 ms`** (`magnitara-api` `76,95 MiB / 256 MiB`) | Lulus |
-| API agregasi penuh 2006-2026 (`summary`, `regions`, `nearest-islands`, `distributions`, `trends`, `grid`, `N=30`) | `p95 <= 1.000 ms` | **`p95 = 8,01 ms` s.d. `52,86 ms`** (seluruh endpoint lulus) | Lulus |
+| API agregasi penuh 2006-2026 (`summary`, `regions`, `nearest-islands`, `distributions`, `trends`, `grid 2°/4°`, `N=30`) | `p95 <= 1.000 ms` | **`p95 = 8,01 ms` s.d. `52,86 ms`** (seluruh endpoint lulus) | Lulus |
+| Ekspor penuh `22.164` kejadian (`GET /api/v1/events/export`, `N=10`) | `p95 <= 1.000 ms`, `0` OOM | CSV `5,69 MB`: **`p95 = 196,38 ms`**; GeoJSON `14,97 MB`: **`p95 = 170,89 ms`** (`91,53 MiB / 256 MiB`) | Lulus |
 | Replay stres terisolasi (`1.000` event @ `10,0 event/detik` via Kafka -> Spark -> PostGIS -> API) | `p95 <= 30,0 dtk` | `p50 = 1,893 dtk`, **`p95 = 3,063 dtk`**, `p99 = 4,000 dtk`, `max = 5,200 dtk` | Lulus |
 | Isolasi produksi & anti-duplikasi | `0` bocor ke `public`, `0` duplikat | `public.events_current` tetap `22.164` (`0` baris replay); `replay.events_current = 994` (`994` unik), `replay.event_revisions = 998` | Lulus |
 | Uji revisi out-of-order (`us10004ddf`) & restart checkpoint Spark | Revisi lebih baru menang; restart tidak menggandakan data | `us10004ddf` menang `M 4,8` (`+0,2`) dengan `3` revisi unik; pasca-restart jumlah baris identik (`0` duplikat) | Lulus |
