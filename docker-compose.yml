@@ -1,5 +1,5 @@
 # Magnitara — Orkestrasi 11 Layanan Tetap (PRD v2)
-# Total ceiling mem_limit seluruh 11 layanan: 5.760 MiB (~5,625 GiB) <= 6,0 GiB target host 11 GiB.
+# Total ceiling mem_limit seluruh 11 layanan: 5.920 MiB (~5,78 GiB) <= 6,0 GiB target host 11 GiB.
 # Profiles:
 #   - core          : postgis, api, dashboard
 #   - streaming     : postgis, kafka, spark-master, spark-worker, streaming-job, collector
@@ -17,7 +17,7 @@ services:
       dockerfile: services/collector/Dockerfile
     container_name: magnitara-collector
     profiles: ["streaming", "full"]
-    mem_limit: 192m
+    mem_limit: 128m
     environment:
       USGS_FEED_URL: ${USGS_FEED_URL:-https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson}
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
@@ -31,6 +31,8 @@ services:
         condition: service_healthy
       postgis:
         condition: service_healthy
+    volumes:
+      - ./data/curated:/opt/magnitara/data/curated:ro
     restart: unless-stopped
 
   # 2. Kafka KRaft (Single-node broker + controller, tanpa ZooKeeper)
@@ -68,9 +70,9 @@ services:
       dockerfile: services/spark/Dockerfile
     container_name: magnitara-spark-master
     profiles: ["streaming", "batch", "full"]
-    mem_limit: 512m
+    mem_limit: 448m
     environment:
-      SPARK_DAEMON_MEMORY: 384m
+      SPARK_DAEMON_MEMORY: 320m
       SPARK_NO_DAEMONIZE: "true"
     command: ["/opt/spark/sbin/start-master.sh", "-h", "spark-master", "-p", "7077", "--webui-port", "8080"]
     ports:
@@ -86,9 +88,9 @@ services:
       dockerfile: services/spark/Dockerfile
     container_name: magnitara-spark-worker
     profiles: ["streaming", "batch", "full"]
-    mem_limit: 1024m
+    mem_limit: 1280m
     environment:
-      SPARK_WORKER_MEMORY: 768m
+      SPARK_WORKER_MEMORY: 1024m
       SPARK_WORKER_CORES: "2"
       SPARK_DAEMON_MEMORY: 256m
       SPARK_NO_DAEMONIZE: "true"
@@ -106,7 +108,7 @@ services:
       dockerfile: services/spark/Dockerfile
     container_name: magnitara-streaming-job
     profiles: ["streaming", "full"]
-    mem_limit: 640m
+    mem_limit: 768m
     environment:
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       DATABASE_URL: postgresql://${POSTGRES_USER:-magnitara}:${POSTGRES_PASSWORD:-magnitara_dev_change_me}@postgis:5432/${POSTGRES_DB:-magnitara}
@@ -119,7 +121,7 @@ services:
       - --master
       - spark://spark-master:7077
       - --driver-memory
-      - 384m
+      - 512m
       - --executor-memory
       - 512m
       - --total-executor-cores
@@ -165,7 +167,7 @@ services:
     image: postgis/postgis:16-3.4-alpine
     container_name: magnitara-postgis
     profiles: ["core", "streaming", "batch", "full"]
-    mem_limit: 512m
+    mem_limit: 448m
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-magnitara}
       POSTGRES_USER: ${POSTGRES_USER:-magnitara}
@@ -189,7 +191,7 @@ services:
       dockerfile: Dockerfile
     container_name: magnitara-api
     profiles: ["core", "full"]
-    mem_limit: 192m
+    mem_limit: 256m
     environment:
       APP_NAME: Magnitara
       APP_ENV: production
@@ -213,7 +215,7 @@ services:
       dockerfile: Dockerfile
     container_name: magnitara-dashboard
     profiles: ["core", "full"]
-    mem_limit: 128m
+    mem_limit: 96m
     ports:
       - "${DASHBOARD_PORT:-3000}:80"
     depends_on:
@@ -225,7 +227,7 @@ services:
     image: prom/prometheus:v2.55.1
     container_name: magnitara-prometheus
     profiles: ["observability", "full"]
-    mem_limit: 256m
+    mem_limit: 192m
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.retention.time=7d

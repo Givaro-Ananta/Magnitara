@@ -1,0 +1,497 @@
+{
+  "generated_at_utc": "2026-12-17T05:51:50Z",
+  "api_benchmark": {
+    "iterations_per_endpoint": 30,
+    "all_endpoints_pass_p95_le_1s": true,
+    "endpoints": {
+      "health": {
+        "path": "/health",
+        "iterations": 30,
+        "status": 200,
+        "record_count": null,
+        "p50_ms": 1.237,
+        "p95_ms": 1.673,
+        "p99_ms": 1.841,
+        "max_ms": 1.841,
+        "sla_p95_le_1000ms": true
+      },
+      "feed_status": {
+        "path": "/api/v1/feed-status",
+        "iterations": 30,
+        "status": 200,
+        "record_count": null,
+        "p50_ms": 1.389,
+        "p95_ms": 1.845,
+        "p99_ms": 1.87,
+        "max_ms": 1.87,
+        "sla_p95_le_1000ms": true
+      },
+      "events_geojson_full": {
+        "path": "/api/v1/events?dataset=production&start=2016-01-01T00:00:00Z&end=2026-12-15T16:17:11.230Z&format=geojson",
+        "iterations": 30,
+        "status": 200,
+        "record_count": 11404,
+        "p50_ms": 55.892,
+        "p95_ms": 87.023,
+        "p99_ms": 89.736,
+        "max_ms": 89.736,
+        "sla_p95_le_1000ms": true
+      },
+      "events_list_page1": {
+        "path": "/api/v1/events?dataset=production&start=2016-01-01T00:00:00Z&end=2026-12-15T16:17:11.230Z&format=list&page=1&per_page=25",
+        "iterations": 30,
+        "status": 200,
+        "record_count": 11404,
+        "p50_ms": 37.973,
+        "p95_ms": 56.045,
+        "p99_ms": 57.487,
+        "max_ms": 57.487,
+        "sla_p95_le_1000ms": true
+      },
+      "event_detail": {
+        "path": "/api/v1/events/usgs_fdsn/us6000slss?dataset=production",
+        "iterations": 30,
+        "status": 200,
+        "record_count": null,
+        "p50_ms": 1.26,
+        "p95_ms": 2.36,
+        "p99_ms": 2.692,
+        "max_ms": 2.692,
+        "sla_p95_le_1000ms": true
+      },
+      "analytics_summary_full": {
+        "path": "/api/v1/analytics/summary?dataset=production&start=2016-01-01T00:00:00Z&end=2026-12-15T16:17:11.230Z",
+        "iterations": 30,
+        "status": 200,
+        "record_count": 11404,
+        "p50_ms": 18.336,
+        "p95_ms": 29.789,
+        "p99_ms": 31.229,
+        "max_ms": 31.229,
+        "sla_p95_le_1000ms": true
+      },
+      "analytics_regions_full": {
+        "path": "/api/v1/analytics/regions?dataset=production&start=2016-01-01T00:00:00Z&end=2026-12-15T16:17:11.230Z",
+        "iterations": 30,
+        "status": 200,
+        "record_count": 11404,
+        "p50_ms": 3.596,
+        "p95_ms": 4.363,
+        "p99_ms": 4.597,
+        "max_ms": 4.597,
+        "sla_p95_le_1000ms": true
+      },
+      "analytics_distributions_full": {
+        "path": "/api/v1/analytics/distributions?dataset=production&start=2016-01-01T00:00:00Z&end=2026-12-15T16:17:11.230Z",
+        "iterations": 30,
+        "status": 200,
+        "record_count": 11404,
+        "p50_ms": 6.757,
+        "p95_ms": 25.2,
+        "p99_ms": 26.719,
+        "max_ms": 26.719,
+        "sla_p95_le_1000ms": true
+      },
+      "analytics_trends_year": {
+        "path": "/api/v1/analytics/trends?dataset=production&start=2016-01-01T00:00:00Z&end=2026-12-15T16:17:11.230Z&granularity=year",
+        "iterations": 30,
+        "status": 200,
+        "record_count": null,
+        "p50_ms": 12.705,
+        "p95_ms": 15.154,
+        "p99_ms": 16.552,
+        "max_ms": 16.552,
+        "sla_p95_le_1000ms": true
+      },
+      "analytics_trends_month": {
+        "path": "/api/v1/analytics/trends?dataset=production&start=2016-01-01T00:00:00Z&end=2026-12-15T16:17:11.230Z&granularity=month",
+        "iterations": 30,
+        "status": 200,
+        "record_count": null,
+        "p50_ms": 15.915,
+        "p95_ms": 17.863,
+        "p99_ms": 20.022,
+        "max_ms": 20.022,
+        "sla_p95_le_1000ms": true
+      },
+      "analytics_grid_2deg": {
+        "path": "/api/v1/analytics/grid?dataset=production&start=2016-01-01T00:00:00Z&end=2026-12-15T16:17:11.230Z&step=2",
+        "iterations": 30,
+        "status": 200,
+        "record_count": 11404,
+        "p50_ms": 5.534,
+        "p95_ms": 16.214,
+        "p99_ms": 16.612,
+        "max_ms": 16.612,
+        "sla_p95_le_1000ms": true
+      },
+      "analytics_summary_filtered": {
+        "path": "/api/v1/analytics/summary?dataset=production&start=2016-01-01T00:00:00Z&end=2026-12-15T16:17:11.230Z&region=Papua&mag_band=5.0-%3C6.0",
+        "iterations": 30,
+        "status": 200,
+        "record_count": 142,
+        "p50_ms": 3.809,
+        "p95_ms": 5.552,
+        "p99_ms": 6.523,
+        "max_ms": 6.523,
+        "sla_p95_le_1000ms": true
+      }
+    }
+  },
+  "container_ram": {
+    "running_magnitara_containers": 11,
+    "total_mem_usage_mib": 1169.86,
+    "total_mem_usage_gib": 1.142,
+    "total_mem_limit_mib": 5920.0,
+    "any_oom_killed": false,
+    "within_6gib_budget": true,
+    "containers": [
+      {
+        "name": "magnitara-airflow",
+        "mem_usage_mib": 781.6,
+        "mem_limit_mib": 1280.0,
+        "mem_perc": "61.06%",
+        "cpu_perc": "4.30%",
+        "oom_killed": false
+      },
+      {
+        "name": "magnitara-api",
+        "mem_usage_mib": 47.09,
+        "mem_limit_mib": 256.0,
+        "mem_perc": "18.39%",
+        "cpu_perc": "0.00%",
+        "oom_killed": false
+      },
+      {
+        "name": "magnitara-collector",
+        "mem_usage_mib": 7.68,
+        "mem_limit_mib": 128.0,
+        "mem_perc": "6.00%",
+        "cpu_perc": "0.20%",
+        "oom_killed": false
+      },
+      {
+        "name": "magnitara-dashboard",
+        "mem_usage_mib": 3.34,
+        "mem_limit_mib": 96.0,
+        "mem_perc": "3.48%",
+        "cpu_perc": "0.00%",
+        "oom_killed": false
+      },
+      {
+        "name": "magnitara-grafana",
+        "mem_usage_mib": 38.46,
+        "mem_limit_mib": 256.0,
+        "mem_perc": "15.02%",
+        "cpu_perc": "0.10%",
+        "oom_killed": false
+      },
+      {
+        "name": "magnitara-kafka",
+        "mem_usage_mib": 75.67,
+        "mem_limit_mib": 768.0,
+        "mem_perc": "9.85%",
+        "cpu_perc": "1.08%",
+        "oom_killed": false
+      },
+      {
+        "name": "magnitara-postgis",
+        "mem_usage_mib": 37.62,
+        "mem_limit_mib": 448.0,
+        "mem_perc": "8.40%",
+        "cpu_perc": "0.00%",
+        "oom_killed": false
+      },
+      {
+        "name": "magnitara-prometheus",
+        "mem_usage_mib": 28.77,
+        "mem_limit_mib": 192.0,
+        "mem_perc": "14.98%",
+        "cpu_perc": "0.00%",
+        "oom_killed": false
+      },
+      {
+        "name": "magnitara-spark-master",
+        "mem_usage_mib": 24.0,
+        "mem_limit_mib": 448.0,
+        "mem_perc": "5.36%",
+        "cpu_perc": "0.11%",
+        "oom_killed": false
+      },
+      {
+        "name": "magnitara-spark-worker",
+        "mem_usage_mib": 40.24,
+        "mem_limit_mib": 1280.0,
+        "mem_perc": "3.14%",
+        "cpu_perc": "0.18%",
+        "oom_killed": false
+      },
+      {
+        "name": "magnitara-streaming-job",
+        "mem_usage_mib": 85.39,
+        "mem_limit_mib": 768.0,
+        "mem_perc": "11.12%",
+        "cpu_perc": "0.31%",
+        "oom_killed": false
+      }
+    ]
+  },
+  "observability_and_ops": {
+    "feed_status": {
+      "feed_name": "usgs_4.5_day",
+      "active_mode": "live",
+      "poll_interval_seconds": 60,
+      "last_attempt_at_utc": "2026-12-17T05:51:12.928Z",
+      "last_success_at_utc": "2026-12-17T05:51:12.928Z",
+      "consecutive_failures": 0,
+      "last_event_count": 0,
+      "last_error": null,
+      "data_age_seconds": 34,
+      "is_stale": false,
+      "disclaimer": "Mode live menampilkan pembaruan berkala dari USGS GeoJSON Feed, bukan pengukuran sensor instan."
+    },
+    "prometheus_targets": [
+      {
+        "job": "magnitara_api",
+        "health": "up",
+        "scrapeUrl": "http://api:8080/metrics"
+      },
+      {
+        "job": "magnitara_collector",
+        "health": "up",
+        "scrapeUrl": "http://collector:9101/metrics"
+      },
+      {
+        "job": "prometheus",
+        "health": "up",
+        "scrapeUrl": "http://localhost:9090/metrics"
+      }
+    ],
+    "prometheus_all_targets_up": true,
+    "prometheus_api_requests_sample": [
+      {
+        "metric": {},
+        "value": [
+          1797486707.459,
+          "28"
+        ]
+      }
+    ],
+    "prometheus_collector_polls_sample": [
+      {
+        "metric": {},
+        "value": [
+          1797486707.462,
+          "10"
+        ]
+      }
+    ],
+    "grafana_health": {
+      "database": "ok",
+      "version": "11.3.1",
+      "commit": "64b556c137a1d9bcacd19ccb16c4cf138c78ca40"
+    },
+    "grafana_dashboards": [
+      {
+        "uid": "bg7inmyitytq8f",
+        "title": "Magnitara Ops"
+      },
+      {
+        "uid": "magnitara-ops-v1",
+        "title": "Magnitara — Operational Health (Non-User Analytics)"
+      }
+    ],
+    "airflow_dags": [
+      "magnitara_batch_archive_pipeline"
+    ]
+  },
+  "replay_benchmark": {
+    "producer": {
+      "topic": "magnitara.events.replay",
+      "mode": "replay",
+      "sent": 1000,
+      "elapsed_seconds": 100.0,
+      "actual_rate_eps": 10.0
+    },
+    "observed_unique_in_api": 994,
+    "replay_events_current_rows": 994,
+    "replay_events_current_distinct": 994,
+    "replay_event_revisions_rows": 998,
+    "zero_duplicates_in_replay_current": true,
+    "production_events_before": 11404,
+    "production_events_after": 11404,
+    "production_replay_rows_before": 0,
+    "production_replay_rows_after": 0,
+    "zero_production_leakage": true,
+    "out_of_order_revision_test": {
+      "event_id": "us10004ddf",
+      "expected_winning_magnitude": 4.8,
+      "actual_current_magnitude": 4.8,
+      "actual_revision_rows": 3,
+      "expected_unique_revisions": 3,
+      "passed": true
+    },
+    "ingest_to_api_latency_seconds": {
+      "samples": 994,
+      "p50": 1.893,
+      "p95": 3.063,
+      "p99": 4.0,
+      "max": 5.2,
+      "sla_p95_le_30s": true
+    }
+  },
+  "container_ram_cgroup": {
+    "running_magnitara_containers": 11,
+    "total_current_gib": 1.568,
+    "total_swap_gib": 1.423,
+    "total_current_plus_swap_gib": 2.991,
+    "sum_of_peaks_gib": 3.41,
+    "any_oom_killed": false,
+    "any_restarts": false,
+    "within_6gib_budget": true,
+    "containers": [
+      {
+        "name": "magnitara-airflow",
+        "current_mib": 919.18,
+        "swap_mib": 0.0,
+        "current_plus_swap_mib": 919.18,
+        "peak_mib": 1096.65,
+        "restart_count": 0,
+        "oom_killed": false
+      },
+      {
+        "name": "magnitara-api",
+        "current_mib": 55.04,
+        "swap_mib": 0.0,
+        "current_plus_swap_mib": 55.04,
+        "peak_mib": 58.92,
+        "restart_count": 0,
+        "oom_killed": false
+      },
+      {
+        "name": "magnitara-collector",
+        "current_mib": 12.43,
+        "swap_mib": 14.73,
+        "current_plus_swap_mib": 27.16,
+        "peak_mib": 52.55,
+        "restart_count": 0,
+        "oom_killed": false
+      },
+      {
+        "name": "magnitara-dashboard",
+        "current_mib": 5.73,
+        "swap_mib": 7.53,
+        "current_plus_swap_mib": 13.26,
+        "peak_mib": 16.75,
+        "restart_count": 0,
+        "oom_killed": false
+      },
+      {
+        "name": "magnitara-grafana",
+        "current_mib": 160.23,
+        "swap_mib": 16.77,
+        "current_plus_swap_mib": 177.01,
+        "peak_mib": 256.89,
+        "restart_count": 0,
+        "oom_killed": false
+      },
+      {
+        "name": "magnitara-kafka",
+        "current_mib": 146.59,
+        "swap_mib": 287.92,
+        "current_plus_swap_mib": 434.51,
+        "peak_mib": 478.84,
+        "restart_count": 0,
+        "oom_killed": false
+      },
+      {
+        "name": "magnitara-postgis",
+        "current_mib": 48.14,
+        "swap_mib": 40.52,
+        "current_plus_swap_mib": 88.66,
+        "peak_mib": 116.73,
+        "restart_count": 0,
+        "oom_killed": false
+      },
+      {
+        "name": "magnitara-prometheus",
+        "current_mib": 93.87,
+        "swap_mib": 5.82,
+        "current_plus_swap_mib": 99.69,
+        "peak_mib": 95.78,
+        "restart_count": 0,
+        "oom_killed": false
+      },
+      {
+        "name": "magnitara-spark-master",
+        "current_mib": 24.0,
+        "swap_mib": 274.93,
+        "current_plus_swap_mib": 298.93,
+        "peak_mib": 300.27,
+        "restart_count": 0,
+        "oom_killed": false
+      },
+      {
+        "name": "magnitara-spark-worker",
+        "current_mib": 43.24,
+        "swap_mib": 459.62,
+        "current_plus_swap_mib": 502.86,
+        "peak_mib": 549.48,
+        "restart_count": 0,
+        "oom_killed": false
+      },
+      {
+        "name": "magnitara-streaming-job",
+        "current_mib": 96.79,
+        "swap_mib": 349.48,
+        "current_plus_swap_mib": 446.27,
+        "peak_mib": 469.04,
+        "restart_count": 0,
+        "oom_killed": false
+      }
+    ]
+  },
+  "checkpoint_restart_idempotency": {
+    "public_events_current_after_restart": 11404,
+    "public_events_distinct_after_restart": 11404,
+    "replay_events_current_after_restart": 994,
+    "replay_events_distinct_after_restart": 994,
+    "replay_event_revisions_after_restart": 998,
+    "passed": true
+  },
+  "e2e_dashboard_container": {
+    "historis_desktop": {
+      "has_11404": true,
+      "has_reconciled": true,
+      "has_saat_ini": true,
+      "no_simulasi_banner": true,
+      "page_errors": 0,
+      "bad_responses": 0
+    },
+    "live_desktop": {
+      "has_usgs_feed": true,
+      "not_stale": true,
+      "page_errors": 0,
+      "bad_responses": 0
+    },
+    "replay_desktop": {
+      "has_simulasi_banner": true,
+      "has_994_events": true,
+      "no_11404_leak": true,
+      "page_errors": 0,
+      "bad_responses": 0
+    },
+    "mobile_360": {
+      "bottom_nav_tabs": 4,
+      "tab_labels": [
+        "Monitoring",
+        "Wilayah",
+        "Tren",
+        "Tentang"
+      ],
+      "horizontal_overflow": false,
+      "page_errors": 0,
+      "bad_responses": 0
+    }
+  }
+}

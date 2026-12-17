@@ -1,0 +1,10 @@
+.git/
+.venv/
+data/
+anti-slop/
+services/api/target/
+services/dashboard/node_modules/
+services/dashboard/dist/
+**/__pycache__/
+*.py[cod]
+.env
