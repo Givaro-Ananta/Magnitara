@@ -32,58 +32,29 @@ Seluruh angka di bawah ini berasal dari arsip beku yang diverifikasi pada `data/
 
 ## Arsitektur 11 Layanan
 
-Didefinisikan di `docker-compose.yml` dengan profil `core`, `streaming`, `batch`, `observability`, dan `full` (total alokasi plafon `mem_limit` seluruh 11 container `5.920 MiB` atau `5,78 GiB`, di bawah batas `6,0 GiB`).
+Diagram arsitektur berikut menjelaskan alur data dan 11 komponen utama pada platform Magnitara (didefinisikan di `docker-compose.yml` dengan profil `core`, `streaming`, `batch`, `observability`, dan `full`, total plafon `mem_limit` `5.920 MiB` atau `5,78 GiB`):
 
-```mermaid
-flowchart LR
-    subgraph Sumber["Sumber Data Eksternal"]
-        USGS_LIVE["USGS GeoJSON Feed (4.5_day)"]
-        USGS_FDSN["USGS FDSN Archive (2016-2026)"]
-        GADM["Poligon Beku GADM v4.1 (EPSG:4326)"]
-    end
+![Diagram Arsitektur Alur Data Magnitara](docs/diagrams/magnitara-architecture.png)
 
-    subgraph Streaming["Jalur Streaming Live"]
-        COL["1. Collector (Python)"]
-        K_LIVE["2. Kafka KRaft (magnitara.events.live)"]
-        SP_LIVE["3-5. Spark Structured Streaming"]
-    end
+### Alur Proses
 
-    subgraph Batch["Jalur Batch Historis"]
-        AF["6. Airflow Standalone"]
-        SP_BATCH["Spark Batch & Parquet"]
-    end
+1. **Dataset (Sumber Data & Referensi Beku)**  
+   Data masuk dari tiga sumber terbuka yang diaudit checksum-nya: **USGS GeoJSON Feed (`4.5_day`)** untuk pembaruan berkala tiap 60 detik, **USGS FDSN Archive (`2016-2026`, `11.404` kejadian)** sebagai arsip historis beku dengan cutoff `15 Desember 2026, 16:17:11 UTC`, dan **Poligon GADM v4.1 (`EPSG:4326`)** berisi `34` provinsi Indonesia (`ADM_1`) serta `11` negara tetangga yang beririsan dengan kotak pencarian Nusantara (`-12°..8°`, `94°..142°`). Untuk pengujian stres dan revisi, arsip yang sudah dinormalisasi juga dibaca oleh producer replay terpisah.
 
-    subgraph Replay["Namespace Isolasi Replay"]
-        REP_PROD["Replay Producer (10 event/detik)"]
-        K_REP["Kafka (magnitara.events.replay)"]
-        SP_REP["Spark Replay Consumer"]
-    end
+2. **Ingest (Streaming, Batch & Isolasi Replay)**  
+   Pada jalur streaming, `collector` (`Python 3.12`) memanggil feed USGS `4.5_day`, menyaring kotak pencarian dan `eventtype=earthquake`, memetakan 12 kolom inti, membuang fitur rusak ke topik karantina, mencatat status polling ke `public.feed_poll_state`, lalu mengirim pesan valid ke **Apache Kafka 3.9 (KRaft)** pada topik `magnitara.events.live`. Pada jalur batch, **Apache Airflow 2.10** mengorkestrasi backfill arsip berpartisi dengan retry terbatas dan pemeriksaan jumlah sumber. Data simulasi hanya boleh ditulis oleh `replay_producer.py` ke topik terpisah `magnitara.events.replay` dan diblokir keras jika mengarah ke topik produksi.
 
-    subgraph Storage["Gudang Spasial PostGIS"]
-        PG_PUB["7. PostGIS public.* (Produksi)"]
-        PG_REP["PostGIS replay.* (Simulasi)"]
-    end
+3. **Stream & ETL (Pemrosesan Terdistribusi Apache Spark 3.5)**  
+   **PySpark Structured Streaming** mengonsumsi topik Kafka `live` atau `replay` secara terpisah, melakukan deduplikasi per micro-batch berbasis `payload_hash`, dan menyimpan offset di checkpoint agar restart tidak menggandakan data (`p95` ingest-ke-API terukur `3,06 detik` pada uji `1.000` event @ `10 event/detik`). Pada jalur batch, skrip modular `pipeline/batch`, `pipeline/geo`, dan job Spark menormalisasi 12 kolom kontrak, mempertahankan nilai `null` tanpa mengubahnya ke `0`, menandai kedalaman ekstrem (`< 0 km` atau `> 700 km`), serta mengekspor arsip Parquet terpartisi.
 
-    subgraph Serving["Layanan Publik & Observabilitas"]
-        API["8. Laravel Rust API (:8080)"]
-        UI["9. Dashboard MapLibre (:3000)"]
-        PROM["10. Prometheus (:9090)"]
-        GRAF["11. Grafana (:3001)"]
-    end
+4. **Spatial Store (PostGIS 16 + 3.4 & Klasifikasi Deterministik)**  
+   Seluruh kejadian masuk melalui fungsi upsert idempoten yang memisahkan riwayat append-only (`event_revisions`) dan status mutakhir (`events_current`). Aturan konflik selalu memenangkan `source_updated_at` terbaru sehingga revisi terlambat (*out-of-order*) tetap tercatat di riwayat tanpa menimpa status aktif. Klasifikasi wilayah P0 dijalankan deterministik dengan `ST_Covers` (prioritas Indonesia, lalu Negara tetangga, lalu urutan kode alfabetis; `0` selisih paritas dari `500` sampel GDAL vs PostGIS). Khusus episenter `Lepas pantai`, trigger dual-path menghitung jarak geodetik WGS84 (`ST_Distance`) terhadap `17.870` sub-poligon daratan Indonesia (`public.reference_idn_subdivided`) untuk fitur P1 pulau terdekat tanpa mengubah status laut. Data uji diisolasi penuh pada skema `replay.*` (`0` baris bocor ke `public.*`).
 
-    USGS_LIVE --> COL
-    COL --> K_LIVE --> SP_LIVE --> PG_PUB
-    USGS_FDSN --> AF --> SP_BATCH --> PG_PUB
-    GADM --> PG_PUB
-    REP_PROD --> K_REP --> SP_REP --> PG_REP
+5. **Serving Layer (Laravel Rust API & Observabilitas Operasional)**  
+   **Laravel Rust API (`laravel-rust = "=0.3.0"`, Axum + Tokio)** melayani endpoint publik read-only (`GET`) dengan query agregasi langsung berindeks pada PostGIS (`p95` terukur `1,67 ms` s.d. `87,02 ms` pada dataset penuh `11.404` baris, puncak memori `58,9 MiB`). Pemisahan namespace diatur eksplisit lewat parameter `dataset=production` atau `dataset=replay`. Secara paralel, **Prometheus 2.55** melakukan scrape `/metrics` dari Collector (`:9101`) dan API (`:8080`) tiap 15 detik, lalu divisualisasikan di **Grafana 11.3** (`magnitara-ops-v1`) untuk memantau usia feed, kegagalan polling beruntun, karantina, dan laju permintaan API.
 
-    PG_PUB --> API
-    PG_REP --> API
-    API --> UI
-    COL --> PROM
-    API --> PROM
-    PROM --> GRAF
-```
+6. **Dashboard (Antarmuka Publik MapLibre GL JS)**  
+   Frontend **React 19 + TypeScript + MapLibre GL JS** disajikan lewat Nginx (`:3000`) menggunakan basemap vektor mandiri dari poligon beku GADM v4.1 tanpa kunci API eksternal. Seluruh komponen berbagi satu set filter tersinkron di URL: peta episenter dengan cluster netral dan pratinjau hover/klik, 4 kartu statistik, tabel peringkat daratan 10 kategori yang direkonsiliasi 100%, toggle terpisah `Pulau Terdekat (Laut)` dengan ambang jarak `<= 50/100/200 km`, distribusi magnitudo dan kedalaman, grafik garis tren dengan penanda `Saat ini` untuk tahun parsial 2026, laci detail + riwayat revisi berformat PUEBI, mode `Replay` berbanner `SIMULASI: bukan data produksi`, serta navigasi 4 tab mobile (`360px`).
 
 | # | Layanan | Teknologi | Peran | Port Lokal |
 |---|---|---|---|---|
@@ -158,7 +129,9 @@ Navigasi bawah 4 tab (`Monitoring`, `Wilayah`, `Tren`, `Tentang`) tanpa menu ham
 │   ├── raw/                 # Tempat menyimpan arsip unduhan USGS & GADM (diabaikan Git)
 │   └── reference/           # GeoPackage referensi wilayah hasil potong bbox (diabaikan Git)
 ├── db/migrations/           # Skema PostGIS produksi (public) dan isolasi replay
-├── docs/screenshots/        # Tangkapan layar verifikasi dashboard & Grafana
+├── docs/
+│   ├── diagrams/            # Diagram arsitektur alur data (SVG & PNG @2x)
+│   └── screenshots/         # Tangkapan layar verifikasi dashboard & Grafana
 ├── observability/           # Konfigurasi Prometheus dan provisioning dashboard Grafana
 ├── pipeline/                # Skrip Python modular (tanpa Jupyter Notebook)
 │   ├── common/              # Kontrak 12 kolom, normalisasi, hash payload, klasifikasi band
