@@ -24,21 +24,21 @@ Seluruh angka di bawah ini berasal dari arsip beku yang diverifikasi pada `data/
 
 ## Arsitektur 11 Layanan
 
-Didefinisikan di `docker-compose.yml` dengan profil `core`, `streaming`, `batch`, `observability`, dan `full` (total alokasi batas memori seluruh container `5.760 MiB` atau `5,625 GiB`, di bawah batas `6,0 GiB`).
+Didefinisikan di `docker-compose.yml` dengan profil `core`, `streaming`, `batch`, `observability`, dan `full` (total alokasi plafon `mem_limit` seluruh 11 container `5.920 MiB` atau `5,78 GiB`, di bawah batas `6,0 GiB`).
 
 | # | Layanan | Teknologi | Peran | Port Lokal |
 |---|---|---|---|---|
-| 1 | `usgs-collector` | Python 3.12 | Polling USGS GeoJSON feed + metrik Prometheus | `9101` |
-| 2 | `kafka` | Apache Kafka 3.7 (KRaft) | Broker event streaming (topik produksi & replay terpisah) | `9092` |
-| 3 | `postgis` | PostgreSQL 16 + PostGIS 3.4 | Gudang spasial (`public` produksi & `replay` simulasi) | `5432` |
-| 4 | `spark-master` | Apache Spark 3.5 | Koordinator klaster Spark lokal | `8081` |
-| 5 | `spark-worker` | Apache Spark 3.5 | Eksekutor job batch & streaming | `8082` |
-| 6 | `spark-streaming` | PySpark Structured Streaming | Konsumsi Kafka, klasifikasi, upsert idempoten | - |
-| 7 | `airflow` | Apache Airflow 2.10 (standalone) | Orkestrasi backfill historis & rekonsiliasi | `8085` |
-| 8 | `magnitara-api` | **Laravel Rust (`laravel-rust = "=0.3.0"`)** | REST API read-only (Axum + Tokio + PostgreSQL) + `/metrics` | `8080` |
+| 1 | `collector` | Python 3.12 | Polling USGS GeoJSON feed `4.5_day` + metrik Prometheus | `9101` (internal) |
+| 2 | `kafka` | Apache Kafka 3.9 (KRaft) | Broker event streaming (topik produksi, karantina, replay terpisah) | `9092` (internal) |
+| 3 | `spark-master` | Apache Spark 3.5.4 | Koordinator klaster Spark lokal | `8081` |
+| 4 | `spark-worker` | Apache Spark 3.5.4 | Eksekutor job batch & streaming (`2` core, `1024m`) | - |
+| 5 | `streaming-job` | PySpark Structured Streaming | Konsumsi Kafka, klasifikasi PostGIS, upsert idempoten | - |
+| 6 | `airflow` | Apache Airflow 2.10.4 (standalone) | Orkestrasi backfill historis & rekonsiliasi | `8088` |
+| 7 | `postgis` | PostgreSQL 16 + PostGIS 3.4 | Gudang spasial (`public` produksi & `replay` simulasi) | `5432` |
+| 8 | `api` | **Laravel Rust (`laravel-rust = "=0.3.0"`)** | REST API read-only (Axum + Tokio + PostgreSQL) + `/metrics` | `8080` |
 | 9 | `dashboard` | React 19 + TypeScript + Vite + MapLibre GL JS | Antarmuka web publik read-only (Nginx di produksi) | `3000` |
-| 10 | `prometheus` | Prometheus 2.55 | Pengumpulan metrik API & collector | `9090` |
-| 11 | `grafana` | Grafana 11.3 | Dashboard pemantauan operasional | `3001` |
+| 10 | `prometheus` | Prometheus 2.55.1 | Pengumpulan metrik API & collector | `9090` |
+| 11 | `grafana` | Grafana 11.3.1 | Dashboard pemantauan operasional (`magnitara-ops-v1`) | `3001` |
 
 ---
 
@@ -68,14 +68,16 @@ Didefinisikan di `docker-compose.yml` dengan profil `core`, `streaming`, `batch`
 ├── pipeline/                # Skrip Python modular (tanpa Jupyter Notebook)
 │   ├── common/              # Kontrak 12 kolom, normalisasi, hash payload, klasifikasi band
 │   ├── batch/               # Pembekuan snapshot USGS, fetch partisi, loader PostGIS
-│   └── geo/                 # Pemotong poligon GADM v4.1, klasifikasi spasial, export GeoJSON
+│   ├── geo/                 # Pemotong poligon GADM v4.1, klasifikasi spasial, export GeoJSON
+│   └── benchmarks/          # Runner benchmark & verifikasi end-to-end Tahap 5
 ├── services/
 │   ├── api/                 # Layanan #8: REST API berbasis Laravel Rust (Cargo.toml, src/)
 │   ├── dashboard/           # Layanan #9: Frontend React + TypeScript + MapLibre GL JS
 │   ├── collector/           # Layanan #1: Poller feed USGS & replay producer
-│   ├── spark/               # Layanan #6: Job batch Parquet & Spark Structured Streaming
-│   └── airflow/dags/        # Layanan #7: DAG backfill & rekonsiliasi berkala
+│   ├── spark/               # Layanan #5: Job batch Parquet & Spark Structured Streaming
+│   └── airflow/dags/        # Layanan #6: DAG backfill & rekonsiliasi berkala
 ├── tests/                   # Unit test Python (Tahap 2, 3, dan 4)
+├── Magnitara-Laporan-Stage-5.md  # Laporan hasil benchmark & verifikasi Tahap 5
 ├── PRD-Magnitara-v2.md      # Product Requirements Document v2
 ├── REQUIREMENTS.txt         # Penguncian versi toolchain host, Python, Rust, Node, dan Docker
 └── docker-compose.yml       # Definisi 11 layanan dengan batas memori
@@ -152,7 +154,7 @@ docker compose --profile full up -d --build
 
 ## Endpoint API (`magnitara-api`)
 
-Seluruh endpoint bersifat **read-only** (`GET`) dan menerima parameter filter bersama (`mode`, `start`, `end`, `region`, `mag_band`, `depth_band`):
+Seluruh endpoint bersifat **read-only** (`GET`) dan menerima parameter filter bersama (`dataset=production|replay`, `start`, `end`, `region`, `mag_band`, `depth_band`):
 
 - `GET /health` : status layanan dan koneksi database PostGIS
 - `GET /metrics` : metrik Prometheus (jumlah permintaan & latensi)
@@ -167,11 +169,33 @@ Seluruh endpoint bersifat **read-only** (`GET`) dan menerima parameter filter be
 
 ---
 
-## Pengujian & Status Progres
+## Pengujian & Hasil Benchmark (Tahap 1 s.d. Tahap 5 Selesai)
 
-Hasil pengujian yang sudah dijalankan dan terverifikasi secara lokal:
+Seluruh pengujian dan benchmark dijalankan secara lokal pada tumpukan 11 container penuh (`docker compose --profile full`) di host Linux 11 GiB RAM. Artefak mentah tersimpan di `data/manifests/stage5_benchmark_v1.json` dan rincian lengkap di `Magnitara-Laporan-Stage-5.md`.
 
+### 1. Uji Otomatis Unit, Linting & E2E
 - **Unit test Python (`pipeline` & `services/collector`):** `21/21` lulus (`.venv/bin/python -m unittest discover -s tests -v`).
-- **Rust API (`services/api`):** `6/6` `cargo test` lulus; `cargo clippy --all-targets -- -D warnings` `0` peringatan; seluruh endpoint teruji HTTP `200` terhadap PostGIS lokal (`11.404` data).
-- **Frontend Dashboard (`services/dashboard`):** `npm run build` (`tsc --noEmit && vite build`) lulus tanpa galat; terverifikasi pada desktop (`1440px`), tablet (`900px`), dan mobile (`360px`) termasuk pembesaran teks 200%.
-- **Tahap berikutnya (Tahap 5):** uji replay stress (`1.000` kejadian pada `10 events/s`), pengukuran resmi latensi p95 API terhadap target PRD (`<= 1 detik`), dan pemantauan jejak RAM seluruh 11 container (`<= 6,0 GiB`).
+- **Rust API (`services/api`):** `6/6` `cargo test` lulus; `cargo clippy --all-targets -- -D warnings` `0` peringatan.
+- **Frontend Dashboard (`services/dashboard`):** `npm run build` (`tsc --noEmit && vite build`) lulus tanpa galat; uji Playwright E2E pada container produksi (`http://127.0.0.1:3000`) lulus untuk mode `Historis` (`11.404` kejadian), `Live` (`usgs_4.5_day`, `is_stale: false`), `Replay` (`994` kejadian terisolasi + banner `SIMULASI: bukan data produksi`), dan mobile `360px` (`4` tab bawah, `0` overflow horizontal, `0` galat JS, `0` respons HTTP `>= 400`).
+
+### 2. Benchmark Latensi API & Replay Stres (Terukur)
+
+| Metrik Pengukuran | Target PRD v2 | Hasil Terukur | Status |
+|---|---|---|---|
+| API `GET /api/v1/events?format=geojson` (`11.404` titik penuh, `N=30`) | `p95 <= 1.000 ms` | `p50 = 55,89 ms`, **`p95 = 87,02 ms`**, `p99 = 89,74 ms` | Lulus |
+| API agregasi penuh (`summary`, `regions`, `distributions`, `trends`, `grid`, `N=30`) | `p95 <= 1.000 ms` | **`p95 = 4,36 ms` s.d. `29,79 ms`** (`12/12` endpoint lulus) | Lulus |
+| Replay stres terisolasi (`1.000` event @ `10,0 event/detik` via Kafka -> Spark -> PostGIS -> API) | `p95 <= 30,0 dtk` | `p50 = 1,893 dtk`, **`p95 = 3,063 dtk`**, `p99 = 4,000 dtk`, `max = 5,200 dtk` | Lulus |
+| Isolasi produksi & anti-duplikasi | `0` bocor ke `public`, `0` duplikat | `public.events_current` tetap `11.404` (`0` baris replay); `replay.events_current = 994` (`994` unik), `replay.event_revisions = 998` | Lulus |
+| Uji revisi out-of-order (`us10004ddf`) & restart checkpoint Spark | Revisi lebih baru menang; restart tidak menggandakan data | `us10004ddf` menang `M 4,8` (`+0,2`) dengan `3` revisi unik; pasca-restart jumlah baris identik (`11.404` / `994` / `998`) | Lulus |
+| Jejak memori 11 container aktif bersamaan (`cgroup v2`) | `<= 6,0 GiB`, `0` OOM | Plafon `mem_limit`: `5,78 GiB`; RSS+swap gabungan: **`2,991 GiB`**; jumlah puncak individu (`sum of peaks`): **`3,410 GiB`**; `0` OOM, `0` restart | Lulus |
+| Observabilitas & orkestrasi (`:9090`, `:3001`, `:8088`) | Target `up`, dashboard ter-provision, DAG valid | 3/3 target Prometheus `up`, Grafana `magnitara-ops-v1` aktif, Airflow memuat `magnitara_batch_archive_pipeline` (`0` import errors) | Lulus |
+
+### 3. Menjalankan Ulang Benchmark Tahap 5
+
+```bash
+.venv/bin/python -m pipeline.benchmarks.run_stage5_benchmark \
+  --api-iterations 30 \
+  --replay-count 1000 \
+  --replay-rate 10.0 \
+  --output data/manifests/stage5_benchmark_v1.json
+```

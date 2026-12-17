@@ -24,8 +24,21 @@ fn ops_routes(route: &mut Router) {
     route.get("/metrics", handlers::prometheus_metrics);
 }
 
+fn trusted_hosts() -> Vec<String> {
+    std::env::var("TRUSTED_HOSTS")
+        .unwrap_or_else(|_| "localhost,127.0.0.1,api,magnitara-api".to_owned())
+        .split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(ToOwned::to_owned)
+        .collect()
+}
+
 pub fn build_app() -> Application {
     Application::configure()
+        .with_middleware(|middleware, _| {
+            middleware.trust_hosts(trusted_hosts());
+        })
         .with_routing(|routing, _| {
             routing.routes(ops_routes);
             routing.api(api_routes);
@@ -35,6 +48,9 @@ pub fn build_app() -> Application {
 
 pub fn run_app() -> std::process::ExitCode {
     Application::configure()
+        .with_middleware(|middleware, _| {
+            middleware.trust_hosts(trusted_hosts());
+        })
         .with_routing(|routing, _| {
             routing.routes(ops_routes);
             routing.api(api_routes);

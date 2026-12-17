@@ -113,11 +113,34 @@ def start_metrics_server(metrics: CollectorMetrics, port: int) -> http.server.Th
 
 
 class KafkaMessagePublisher:
-    def __init__(self, bootstrap_servers: str) -> None:
+    def __init__(self, bootstrap_servers: str, ensure_topics: tuple[str, ...] = ()) -> None:
         from kafka import KafkaProducer  # lazy import so unit tests run without kafka-python
 
+        servers = bootstrap_servers.split(",")
+        if ensure_topics:
+            try:
+                from kafka.admin import KafkaAdminClient, NewTopic
+                from kafka.errors import TopicAlreadyExistsError
+
+                admin = KafkaAdminClient(bootstrap_servers=servers, client_id="magnitara-topic-init")
+                try:
+                    existing = set(admin.list_topics())
+                    missing = [
+                        NewTopic(name=t, num_partitions=2, replication_factor=1)
+                        for t in ensure_topics
+                        if t not in existing
+                    ]
+                    if missing:
+                        admin.create_topics(new_topics=missing, validate_only=False)
+                except TopicAlreadyExistsError:
+                    pass
+                finally:
+                    admin.close()
+            except Exception as exc:
+                print(f"[collector] topic init notice: {exc}", file=sys.stderr, flush=True)
+
         self._producer = KafkaProducer(
-            bootstrap_servers=bootstrap_servers.split(","),
+            bootstrap_servers=servers,
             key_serializer=lambda k: k.encode("utf-8"),
             value_serializer=lambda v: json.dumps(v, ensure_ascii=False).encode("utf-8"),
             acks="all",
@@ -316,7 +339,10 @@ def main() -> None:
     if not args.once:
         start_metrics_server(metrics, args.metrics_port)
 
-    publisher = KafkaMessagePublisher(args.kafka)
+    publisher = KafkaMessagePublisher(
+        args.kafka,
+        ensure_topics=(args.live_topic, args.quarantine_topic, "magnitara.events.replay"),
+    )
     state_store = PostgresPollStateStore(args.dsn) if args.dsn else None
     collector = FeedCollector(
         feed_url=args.feed_url,

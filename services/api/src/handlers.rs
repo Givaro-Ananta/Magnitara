@@ -137,7 +137,48 @@ pub async fn prometheus_metrics() -> Response {
         .into_response()
 }
 
-pub async fn list_events(AxumQuery(q): AxumQuery<EventsQuery>) -> laravel::Result<Json<Value>> {
+#[derive(Debug, Serialize)]
+struct GeoJsonPoint {
+    #[serde(rename = "type")]
+    geom_type: &'static str,
+    coordinates: (f64, f64, Option<f64>),
+}
+
+#[derive(Debug, Serialize)]
+struct GeoJsonProps {
+    source: String,
+    source_event_id: String,
+    event_time_utc: String,
+    magnitude: Option<f64>,
+    magnitude_type: Option<String>,
+    depth_km: Option<f64>,
+    mag_band: String,
+    depth_band: String,
+    is_depth_extreme: bool,
+    region_group: String,
+    region_name: Option<String>,
+    place: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct GeoJsonFeature {
+    #[serde(rename = "type")]
+    feature_type: &'static str,
+    id: String,
+    geometry: GeoJsonPoint,
+    properties: GeoJsonProps,
+}
+
+#[derive(Debug, Serialize)]
+struct GeoJsonFeatureCollection {
+    #[serde(rename = "type")]
+    collection_type: &'static str,
+    dataset: &'static str,
+    count: usize,
+    features: Vec<GeoJsonFeature>,
+}
+
+pub async fn list_events(AxumQuery(q): AxumQuery<EventsQuery>) -> laravel::Result<Response> {
     let t0 = Instant::now();
     let built = q.filter.build();
     let table = built.namespace.events_current_table();
@@ -164,44 +205,44 @@ pub async fn list_events(AxumQuery(q): AxumQuery<EventsQuery>) -> laravel::Resul
             .select()
             .await?;
 
-        let features: Vec<Value> = rows
-            .into_iter()
-            .map(|r| -> laravel::Result<Value> {
-                let lon: f64 = r.try_get("lon")?;
-                let lat: f64 = r.try_get("lat")?;
-                let depth_km: Option<f64> = r.try_get("depth_km")?;
-                Ok(json!({
-                    "type": "Feature",
-                    "id": r.try_get::<String>("source_event_id")?,
-                    "geometry": {
-                        "type": "Point",
-                        "coordinates": [lon, lat, depth_km]
-                    },
-                    "properties": {
-                        "source": r.try_get::<String>("source")?,
-                        "source_event_id": r.try_get::<String>("source_event_id")?,
-                        "event_time_utc": r.try_get::<String>("event_time_utc")?,
-                        "magnitude": r.try_get::<Option<f64>>("magnitude")?,
-                        "magnitude_type": r.try_get::<Option<String>>("magnitude_type")?,
-                        "depth_km": depth_km,
-                        "mag_band": r.try_get::<String>("mag_band")?,
-                        "depth_band": r.try_get::<String>("depth_band")?,
-                        "is_depth_extreme": r.try_get::<bool>("is_depth_extreme")?,
-                        "region_group": r.try_get::<String>("region_group")?,
-                        "region_name": r.try_get::<Option<String>>("region_name")?,
-                        "place": r.try_get::<Option<String>>("place")?
-                    }
-                }))
-            })
-            .collect::<laravel::Result<Vec<_>>>()?;
+        let mut features = Vec::with_capacity(rows.len());
+        for r in rows {
+            let lon: f64 = r.try_get("lon")?;
+            let lat: f64 = r.try_get("lat")?;
+            let depth_km: Option<f64> = r.try_get("depth_km")?;
+            let event_id: String = r.try_get("source_event_id")?;
+            features.push(GeoJsonFeature {
+                feature_type: "Feature",
+                id: event_id.clone(),
+                geometry: GeoJsonPoint {
+                    geom_type: "Point",
+                    coordinates: (lon, lat, depth_km),
+                },
+                properties: GeoJsonProps {
+                    source: r.try_get("source")?,
+                    source_event_id: event_id,
+                    event_time_utc: r.try_get("event_time_utc")?,
+                    magnitude: r.try_get("magnitude")?,
+                    magnitude_type: r.try_get("magnitude_type")?,
+                    depth_km,
+                    mag_band: r.try_get("mag_band")?,
+                    depth_band: r.try_get("depth_band")?,
+                    is_depth_extreme: r.try_get("is_depth_extreme")?,
+                    region_group: r.try_get("region_group")?,
+                    region_name: r.try_get("region_name")?,
+                    place: r.try_get("place")?,
+                },
+            });
+        }
 
+        let payload = GeoJsonFeatureCollection {
+            collection_type: "FeatureCollection",
+            dataset: built.namespace.as_str(),
+            count: features.len(),
+            features,
+        };
         metrics::record_request("events_geojson", 200, t0.elapsed().as_secs_f64());
-        return Ok(Json(json!({
-            "type": "FeatureCollection",
-            "dataset": built.namespace.as_str(),
-            "count": features.len(),
-            "features": features
-        })));
+        return Ok(Json(payload).into_response());
     }
 
     let page = q.page.unwrap_or(1).max(1);
@@ -278,7 +319,8 @@ pub async fn list_events(AxumQuery(q): AxumQuery<EventsQuery>) -> laravel::Resul
         "page": page,
         "per_page": per_page,
         "items": items
-    })))
+    }))
+    .into_response())
 }
 
 pub async fn show_event(
