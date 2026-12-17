@@ -9,8 +9,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from osgeo import ogr
-
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -24,7 +22,6 @@ from pipeline.common.contract import (
     load_rules,
     normalize_usgs_feature,
 )
-from pipeline.geo.classify_events import SpatialRegionClassifier
 
 RULES_PATH = ROOT / "config/region_mapping_v1.json"
 REF_GPKG = ROOT / "data/reference/gadm41_nusantara_v1.gpkg"
@@ -202,13 +199,21 @@ class TestContractAndNormalization(unittest.TestCase):
         self.assertEqual(epoch_ms_to_iso_utc(1797351399000), "2026-12-15T16:16:39.000Z")
 
 
+@unittest.skipUnless(
+    REF_GPKG.exists() and CLASSIFIED_JSONL.exists(),
+    "Local frozen GADM GeoPackage / classified archive not present (excluded from Git)",
+)
 class TestSpatialReferenceAndClassification(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
+        from pipeline.geo.classify_events import SpatialRegionClassifier
+
         cls.rules = load_rules(RULES_PATH)
         cls.classifier = SpatialRegionClassifier(REF_GPKG, cls.rules)
 
     def test_reference_geopackage_checksum_and_validity(self) -> None:
+        from osgeo import ogr
+
         manifest = json.loads(REF_MANIFEST.read_text(encoding="utf-8"))
         h = hashlib.sha256(REF_GPKG.read_bytes()).hexdigest()
         self.assertEqual(h, manifest["output_gpkg"]["sha256"])

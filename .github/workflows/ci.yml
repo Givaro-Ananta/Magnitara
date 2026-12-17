@@ -1,0 +1,76 @@
+name: Magnitara CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  python-tests:
+    name: Python Unit Tests & Compose Budget
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run offline unit tests & 11-service RAM budget verification
+        run: python -m unittest discover -s tests -v
+
+  rust-api:
+    name: Laravel Rust API (test + clippy)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (pinned 1.100.1)
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100.1"
+          components: clippy
+
+      - name: Cache Cargo registry and build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "services/api -> target"
+
+      - name: Run cargo test
+        run: cargo test --locked
+
+      - name: Run cargo clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+  dashboard-build:
+    name: MapLibre Dashboard (tsc + vite build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/dashboard
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js (from .nvmrc)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+          cache-dependency-path: "services/dashboard/package-lock.json"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check and build production bundle
+        run: npm run build
