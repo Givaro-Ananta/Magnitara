@@ -1,9 +1,10 @@
 export type FeedMode = "live" | "historis" | "replay";
 export type PeriodPreset = "30d" | "1y" | "all" | "custom";
-export type MapLayerMode = "epicenter" | "region" | "grid";
+export type MapLayerMode = "epicenter" | "region" | "grid" | "clusters";
 export type TrendGranularity = "year" | "month";
 export type RegionViewMode = "land" | "nearest";
 export type NearestDistanceThreshold = 50 | 100 | 200 | "all";
+export type ClusterProfileKey = "tight" | "standard" | "broad";
 
 export interface FilterState {
   mode: FeedMode;
@@ -225,6 +226,63 @@ export interface GridResponse {
     max_lat: number;
     count: number;
   }>;
+}
+
+export interface ClusterProfileSummary {
+  profile_key: ClusterProfileKey;
+  label: string;
+  description: string;
+  algorithm_version: string;
+  eps_km: number;
+  eps_days: number;
+  min_samples: number;
+  total_events: number;
+  clustered_events: number;
+  noise_events: number;
+  clustered_pct: number;
+  cluster_count: number;
+  computed_at_utc: string;
+}
+
+export interface ClusterItem {
+  rank: number;
+  cluster_id: number;
+  event_count: number;
+  matched_event_count: number;
+  core_count: number;
+  border_count: number;
+  start_time_utc: string;
+  end_time_utc: string;
+  duration_days: number;
+  centroid_lat: number;
+  centroid_lon: number;
+  radius_km: number;
+  max_magnitude: number | null;
+  median_magnitude: number | null;
+  median_depth_km: number | null;
+  peak_source: string;
+  peak_event_id: string;
+  peak_event_time_utc: string;
+  peak_place: string | null;
+  dominant_region_group: string;
+  dominant_nearest_island: string | null;
+  offshore_ratio: number;
+  hull_geometry: GeoJSON.Geometry | null;
+}
+
+export interface ClustersResponse {
+  dataset: string;
+  profile_key: ClusterProfileKey;
+  selected_profile: ClusterProfileSummary | null;
+  available_profiles: ClusterProfileSummary[];
+  total_filtered_events: number;
+  clustered_events: number;
+  noise_events: number;
+  clustered_pct: number;
+  active_cluster_count: number;
+  reconciled: boolean;
+  clusters: ClusterItem[];
+  disclaimer: string;
 }
 
 export interface FeedStatusResponse {

@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
+  ClusterItem,
+  ClustersResponse,
   EventGeoJsonFeature,
   EventsGeoJsonResponse,
   GridResponse,
@@ -12,7 +14,9 @@ import {
 import {
   depthBandLabel,
   fmtCoords,
+  fmtDateUtc,
   fmtDepth,
+  fmtDistanceKm,
   fmtInt,
   fmtMag,
   fmtPct,
@@ -25,6 +29,8 @@ export interface SeismicMapProps {
   geojson: EventsGeoJsonResponse | null;
   regionsData: RegionsResponse | null;
   gridData: GridResponse | null;
+  clustersData: ClustersResponse | null;
+  focusedCluster: ClusterItem | null;
   gridStep: 2 | 4;
   onGridStepChange: (step: 2 | 4) => void;
   layerMode: MapLayerMode;
@@ -108,6 +114,11 @@ type MapPreviewData =
       maxMag: number | null;
       medianDepthKm: number | null;
       strongest: EventBrief | null;
+    }
+  | {
+      kind: "st_cluster";
+      coords: [number, number];
+      cluster: ClusterItem;
     };
 
 interface MapPreviewState {
@@ -245,6 +256,8 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
   geojson,
   regionsData,
   gridData,
+  clustersData,
+  focusedCluster,
   gridStep,
   onGridStepChange,
   layerMode,
@@ -268,6 +281,7 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
   const clusterReqSeqRef = useRef(0);
   const geojsonRef = useRef<EventsGeoJsonResponse | null>(geojson);
   const regionsDataRef = useRef<RegionsResponse | null>(regionsData);
+  const clustersDataRef = useRef<ClustersResponse | null>(clustersData);
   const gridStepRef = useRef<2 | 4>(gridStep);
   const layerModeRef = useRef<MapLayerMode>(layerMode);
   const onSelectEventRef = useRef(onSelectEvent);
@@ -275,6 +289,10 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
   useEffect(() => {
     previewRef.current = preview;
   }, [preview]);
+
+  useEffect(() => {
+    clustersDataRef.current = clustersData;
+  }, [clustersData]);
 
   useEffect(() => {
     geojsonRef.current = geojson;
@@ -696,6 +714,97 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
         },
       });
 
+      map.addSource("st-dbscan-hulls", {
+        type: "geojson",
+        data: EMPTY_FC,
+      });
+
+      map.addLayer({
+        id: "st-dbscan-hull-fill",
+        type: "fill",
+        source: "st-dbscan-hulls",
+        layout: { visibility: "none" },
+        paint: {
+          "fill-color": [
+            "case",
+            ["==", ["get", "is_focused"], true],
+            "rgba(122, 75, 42, 0.30)",
+            "rgba(122, 75, 42, 0.16)",
+          ],
+          "fill-opacity": 1,
+        },
+      });
+
+      map.addLayer({
+        id: "st-dbscan-hull-outline",
+        type: "line",
+        source: "st-dbscan-hulls",
+        layout: { visibility: "none" },
+        paint: {
+          "line-color": [
+            "case",
+            ["==", ["get", "is_focused"], true],
+            "#261C15",
+            "#7A4B2A",
+          ],
+          "line-width": [
+            "case",
+            ["==", ["get", "is_focused"], true],
+            2.6,
+            1.6,
+          ],
+          "line-dasharray": [3, 2],
+        },
+      });
+
+      map.addSource("st-dbscan-centroids", {
+        type: "geojson",
+        data: EMPTY_FC,
+      });
+
+      map.addLayer({
+        id: "st-dbscan-centroid-circles",
+        type: "circle",
+        source: "st-dbscan-centroids",
+        layout: { visibility: "none" },
+        paint: {
+          "circle-color": [
+            "case",
+            ["==", ["get", "is_focused"], true],
+            "#261C15",
+            "#7A4B2A",
+          ],
+          "circle-stroke-color": "#FFFFFF",
+          "circle-stroke-width": 1.8,
+          "circle-radius": [
+            "step",
+            ["coalesce", ["get", "matched_event_count"], 10],
+            12,
+            25,
+            15,
+            60,
+            19,
+            120,
+            24,
+          ],
+        },
+      });
+
+      map.addLayer({
+        id: "st-dbscan-centroid-count",
+        type: "symbol",
+        source: "st-dbscan-centroids",
+        layout: {
+          visibility: "none",
+          "text-field": ["to-string", ["get", "matched_event_count"]],
+          "text-font": ["Open Sans Semibold"],
+          "text-size": 11.5,
+        },
+        paint: {
+          "text-color": "#FFFFFF",
+        },
+      });
+
       // Cluster circles stay neutral --primary so they are not confused with magnitude bands.
       map.addSource("earthquakes", {
         type: "geojson",
@@ -936,11 +1045,41 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
         openGridPreview(feat, e.lngLat, false);
       });
 
+      const openStClusterPreview = (feat: maplibregl.MapGeoJSONFeature, pinned: boolean) => {
+        const cid = Number(feat.properties?.cluster_id);
+        const found = clustersDataRef.current?.clusters.find((c) => c.cluster_id === cid);
+        if (!found) return;
+        setPreview({
+          pinned,
+          data: {
+            kind: "st_cluster",
+            coords: [found.centroid_lon, found.centroid_lat],
+            cluster: found,
+          },
+        });
+      };
+
+      for (const stLayer of ["st-dbscan-centroid-circles", "st-dbscan-hull-fill"]) {
+        map.on("click", stLayer, (e) => {
+          const feat = e.features?.[0];
+          if (!feat) return;
+          openStClusterPreview(feat, true);
+        });
+        map.on("mousemove", stLayer, (e) => {
+          if (previewRef.current?.pinned) return;
+          const feat = e.features?.[0];
+          if (!feat) return;
+          openStClusterPreview(feat, false);
+        });
+      }
+
       const interactiveLayers = [
         "clusters",
         "unclustered-point",
         "regions-choropleth-fill",
         "grid-fill",
+        "st-dbscan-hull-fill",
+        "st-dbscan-centroid-circles",
       ];
       for (const layerId of interactiveLayers) {
         map.on("mouseenter", layerId, () => {
@@ -961,7 +1100,9 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
             ? ["clusters", "unclustered-point"]
             : layerModeRef.current === "region"
               ? ["regions-choropleth-fill"]
-              : ["grid-fill"];
+              : layerModeRef.current === "grid"
+                ? ["grid-fill"]
+                : ["st-dbscan-centroid-circles", "st-dbscan-hull-fill"];
         const hit = map.queryRenderedFeatures(e.point, { layers: activeLayers });
         if (hit.length === 0 && previewRef.current) {
           setPreview(null);
@@ -1057,6 +1198,64 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
+    const hullSrc = map.getSource("st-dbscan-hulls") as maplibregl.GeoJSONSource | undefined;
+    const centSrc = map.getSource("st-dbscan-centroids") as maplibregl.GeoJSONSource | undefined;
+    if (!hullSrc || !centSrc) return;
+    const items = clustersData?.clusters || [];
+    const focusedId = focusedCluster?.cluster_id ?? null;
+
+    hullSrc.setData({
+      type: "FeatureCollection",
+      features: items
+        .filter((c) => c.hull_geometry !== null)
+        .map((c) => ({
+          type: "Feature",
+          properties: {
+            cluster_id: c.cluster_id,
+            matched_event_count: c.matched_event_count,
+            is_focused: focusedId === c.cluster_id,
+          },
+          geometry: c.hull_geometry as GeoJSON.Geometry,
+        })),
+    });
+
+    centSrc.setData({
+      type: "FeatureCollection",
+      features: items.map((c) => ({
+        type: "Feature",
+        properties: {
+          cluster_id: c.cluster_id,
+          matched_event_count: c.matched_event_count,
+          is_focused: focusedId === c.cluster_id,
+        },
+        geometry: {
+          type: "Point",
+          coordinates: [c.centroid_lon, c.centroid_lat],
+        },
+      })),
+    });
+  }, [clustersData, focusedCluster, mapReady]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady || !focusedCluster || layerMode !== "clusters") return;
+    map.easeTo({
+      center: [focusedCluster.centroid_lon, focusedCluster.centroid_lat],
+      zoom: Math.max(map.getZoom(), 6.2),
+    });
+    setPreview({
+      pinned: true,
+      data: {
+        kind: "st_cluster",
+        coords: [focusedCluster.centroid_lon, focusedCluster.centroid_lat],
+        cluster: focusedCluster,
+      },
+    });
+  }, [focusedCluster, layerMode, mapReady]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
     const setVis = (id: string, visible: boolean) => {
       if (map.getLayer(id)) {
         map.setLayoutProperty(id, "visibility", visible ? "visible" : "none");
@@ -1068,6 +1267,10 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
     setVis("regions-choropleth-fill", layerMode === "region");
     setVis("grid-fill", layerMode === "grid");
     setVis("grid-outline", layerMode === "grid");
+    setVis("st-dbscan-hull-fill", layerMode === "clusters");
+    setVis("st-dbscan-hull-outline", layerMode === "clusters");
+    setVis("st-dbscan-centroid-circles", layerMode === "clusters");
+    setVis("st-dbscan-centroid-count", layerMode === "clusters");
   }, [layerMode, mapReady]);
 
   useEffect(() => {
@@ -1176,6 +1379,7 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
               { value: "epicenter", label: "Episenter" },
               { value: "region", label: "Wilayah" },
               { value: "grid", label: "Grid historis" },
+              { value: "clusters", label: "Klaster ST-DBSCAN" },
             ] as const
           ).map((opt) => (
             <button
@@ -1635,6 +1839,113 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
                   ) : null}
                 </>
               )}
+
+              {preview.data.kind === "st_cluster" && (
+                <>
+                  <div className="map-preview-head">
+                    <div>
+                      <div className="map-preview-eyebrow">
+                        {preview.pinned
+                          ? `Klaster ST-DBSCAN #${preview.data.cluster.rank} (Disematkan)`
+                          : `Klaster ST-DBSCAN #${preview.data.cluster.rank}`}
+                      </div>
+                      <div className="map-preview-title">
+                        {fmtInt(preview.data.cluster.matched_event_count)} gempa tercatat
+                      </div>
+                    </div>
+                    {preview.pinned && (
+                      <button
+                        ref={previewCloseBtnRef}
+                        type="button"
+                        className="btn map-preview-close"
+                        onClick={closePreview}
+                        aria-label="Tutup pratinjau"
+                      >
+                        Tutup
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="map-preview-place">
+                    {preview.data.cluster.peak_place
+                      ? fmtPlaceId(preview.data.cluster.peak_place)
+                      : preview.data.cluster.dominant_region_group}
+                  </div>
+
+                  <div className="map-preview-metrics">
+                    <div className="map-preview-metric">
+                      <span className="map-preview-label">Magnitudo puncak</span>
+                      <span className="map-preview-val">
+                        M {fmtMag(preview.data.cluster.max_magnitude)}
+                      </span>
+                    </div>
+                    <div className="map-preview-metric">
+                      <span className="map-preview-label">Durasi sekuens</span>
+                      <span className="map-preview-val">
+                        {fmtMag(preview.data.cluster.duration_days)} hari
+                      </span>
+                    </div>
+                    <div className="map-preview-metric">
+                      <span className="map-preview-label">Radius geodetik</span>
+                      <span className="map-preview-val">
+                        {fmtDistanceKm(preview.data.cluster.radius_km)}
+                      </span>
+                    </div>
+                    <div className="map-preview-metric">
+                      <span className="map-preview-label">Kedalaman median</span>
+                      <span className="map-preview-val">
+                        {fmtDepth(preview.data.cluster.median_depth_km)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="map-preview-list">
+                    <div className="map-preview-row">
+                      <span className="map-preview-label">Periode (UTC)</span>
+                      <span className="map-preview-text">
+                        {fmtDateUtc(preview.data.cluster.start_time_utc)} s.d.{" "}
+                        {fmtDateUtc(preview.data.cluster.end_time_utc)}
+                      </span>
+                    </div>
+                    <div className="map-preview-row">
+                      <span className="map-preview-label">Dominan wilayah</span>
+                      <span className="map-preview-text">
+                        {preview.data.cluster.dominant_region_group === "Lepas pantai" &&
+                        preview.data.cluster.dominant_nearest_island
+                          ? `Lepas pantai (dekat ${preview.data.cluster.dominant_nearest_island})`
+                          : preview.data.cluster.dominant_region_group}
+                      </span>
+                    </div>
+                  </div>
+
+                  {preview.pinned ? (
+                    <div className="map-preview-actions">
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => {
+                          if (preview.data.kind === "st_cluster") {
+                            const c = preview.data.cluster;
+                            setPreview(null);
+                            onSelectEventRef.current(
+                              c.peak_source,
+                              c.peak_event_id,
+                              c.centroid_lon,
+                              c.centroid_lat
+                            );
+                          }
+                        }}
+                      >
+                        Detail puncak
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="map-preview-hint">
+                      Klik klaster untuk mengunci pratinjau dan membuka detail puncak.
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           )}
         </div>
@@ -1677,6 +1988,12 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
       {layerMode === "grid" && (
         <div className="map-note">
           Grid historis {gridStep}° bersifat eksplorasi sekunder terhadap klasifikasi wilayah. Sel kosong tidak membuktikan nihil gempa.
+        </div>
+      )}
+
+      {layerMode === "clusters" && (
+        <div className="map-note">
+          Eksperimen ST-DBSCAN (PRD 3.3): mengelompokkan kejadian tercatat menurut kedekatan ruang-waktu ({clustersData?.selected_profile?.label || "profil standar"}). Bukan prediksi gempa, bukan klasifikasi gempa susulan resmi, dan bukan tingkat bahaya.
         </div>
       )}
     </section>

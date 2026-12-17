@@ -60,6 +60,27 @@ impl DatasetNamespace {
             Self::Replay => "replay.event_revisions",
         }
     }
+
+    pub const fn st_dbscan_runs_table(self) -> &'static str {
+        match self {
+            Self::Production => "public.st_dbscan_runs",
+            Self::Replay => "replay.st_dbscan_runs",
+        }
+    }
+
+    pub const fn st_dbscan_clusters_table(self) -> &'static str {
+        match self {
+            Self::Production => "public.st_dbscan_clusters",
+            Self::Replay => "replay.st_dbscan_clusters",
+        }
+    }
+
+    pub const fn st_dbscan_members_table(self) -> &'static str {
+        match self {
+            Self::Production => "public.st_dbscan_members",
+            Self::Replay => "replay.st_dbscan_members",
+        }
+    }
 }
 
 pub struct BuiltFilter {

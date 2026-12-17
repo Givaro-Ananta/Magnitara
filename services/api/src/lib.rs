@@ -13,6 +13,7 @@ fn api_routes(route: &mut Router) {
         v1.get("/analytics/summary", handlers::analytics_summary);
         v1.get("/analytics/regions", handlers::analytics_regions);
         v1.get("/analytics/nearest-islands", handlers::analytics_nearest_islands);
+        v1.get("/analytics/clusters", handlers::analytics_clusters);
         v1.get("/analytics/distributions", handlers::analytics_distributions);
         v1.get("/analytics/trends", handlers::analytics_trends);
         v1.get("/analytics/grid", handlers::analytics_grid);
