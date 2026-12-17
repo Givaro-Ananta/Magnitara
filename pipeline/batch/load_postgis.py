@@ -73,6 +73,16 @@ def load_reference_regions(
                 ),
             )
             count += 1
+        cur.execute(
+            """
+            DO $$
+            BEGIN
+                IF to_regprocedure('public.refresh_reference_idn_subdivided()') IS NOT NULL THEN
+                    PERFORM public.refresh_reference_idn_subdivided();
+                END IF;
+            END $$;
+            """
+        )
     conn.commit()
     ds = None
     return count

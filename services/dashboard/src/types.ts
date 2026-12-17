@@ -2,6 +2,8 @@ export type FeedMode = "live" | "historis" | "replay";
 export type PeriodPreset = "30d" | "1y" | "all" | "custom";
 export type MapLayerMode = "epicenter" | "region" | "grid";
 export type TrendGranularity = "year" | "month";
+export type RegionViewMode = "land" | "nearest";
+export type NearestDistanceThreshold = 50 | 100 | 200 | "all";
 
 export interface FilterState {
   mode: FeedMode;
@@ -34,6 +36,9 @@ export interface EventItem {
   region_code: string;
   region_name: string | null;
   country_iso: string | null;
+  nearest_island_group: string | null;
+  nearest_island_name: string | null;
+  nearest_island_distance_km: number | null;
   revision_count: number;
   place: string | null;
   review_status: string | null;
@@ -66,6 +71,9 @@ export interface EventGeoJsonFeature {
     is_depth_extreme: boolean;
     region_group: string;
     region_name: string | null;
+    nearest_island_group: string | null;
+    nearest_island_name: string | null;
+    nearest_island_distance_km: number | null;
     place: string | null;
   };
 }
@@ -145,6 +153,35 @@ export interface RegionsResponse {
     }>;
     note: string;
   };
+}
+
+export interface NearestIslandGroupRow {
+  rank: number;
+  island_group: string;
+  offshore_near_count: number;
+  pct_of_offshore: number;
+  min_distance_km: number | null;
+  median_distance_km: number | null;
+  max_distance_km: number | null;
+  max_magnitude: number | null;
+}
+
+export interface NearestIslandsResponse {
+  dataset: string;
+  threshold_km: number | null;
+  method: string;
+  total_filtered_events: number;
+  total_offshore_events: number;
+  within_threshold_count: number;
+  within_threshold_pct_of_offshore: number;
+  beyond_threshold_count: number;
+  beyond_threshold_pct_of_offshore: number;
+  offshore_min_distance_km: number | null;
+  offshore_median_distance_km: number | null;
+  offshore_max_distance_km: number | null;
+  reconciled: boolean;
+  groups: NearestIslandGroupRow[];
+  disclaimer: string;
 }
 
 export interface DistributionsResponse {

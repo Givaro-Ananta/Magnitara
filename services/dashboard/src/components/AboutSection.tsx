@@ -21,6 +21,12 @@ export const AboutSection: React.FC = () => {
           dengan prioritas Indonesia, lalu Negara tetangga, lalu urutan kode alfabetis. Nama
           place USGS tidak dipakai sebagai penentu pulau.
         </span>
+        <span>
+          Analisis pulau terdekat (opsional) dihitung khusus untuk episenter Lepas pantai
+          menggunakan jarak geodetik WGS84 (ST_Distance PostGIS) terhadap poligon daratan
+          Indonesia GADM v4.1 dan disajikan terpisah tanpa pernah melabeli gempa laut sebagai
+          gempa daratan.
+        </span>
       </div>
     </footer>
   );

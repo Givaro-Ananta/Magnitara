@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { EventDetailResponse } from "../types";
-import { depthBandLabel, fmtCoords, fmtDepth, fmtMag, fmtPlaceId, fmtRegionNameId, fmtUtc } from "../utils/format";
+import { depthBandLabel, fmtCoords, fmtDepth, fmtDistanceKm, fmtMag, fmtPlaceId, fmtRegionNameId, fmtUtc } from "../utils/format";
 
 export interface EventDetailDrawerProps {
   open: boolean;
@@ -111,6 +111,22 @@ export const EventDetailDrawer: React.FC<EventDetailDrawerProps> = ({
                   ? ` (${fmtRegionNameId(ev.region_name)})`
                   : ""}
               </dd>
+
+              {ev.region_group === "Lepas pantai" &&
+                ev.nearest_island_group &&
+                ev.nearest_island_distance_km !== null && (
+                  <>
+                    <dt>Pulau terdekat (laut)</dt>
+                    <dd>
+                      {ev.nearest_island_group}
+                      {ev.nearest_island_name ? ` (${fmtRegionNameId(ev.nearest_island_name)})` : ""},{" "}
+                      {fmtDistanceKm(ev.nearest_island_distance_km)} dari garis pantai Indonesia
+                      <div style={{ fontSize: "0.8125rem", color: "var(--muted)", marginTop: 2 }}>
+                        Status tetap Lepas pantai (bukan gempa daratan).
+                      </div>
+                    </dd>
+                  </>
+                )}
 
               <dt>Lokasi kejadian</dt>
               <dd>{place}</dd>

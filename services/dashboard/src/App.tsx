@@ -6,6 +6,7 @@ import {
   fetchEventsList,
   fetchFeedStatus,
   fetchGrid,
+  fetchNearestIslands,
   fetchRegions,
   fetchSummary,
   fetchTrends,
@@ -33,6 +34,9 @@ import {
   FilterState,
   GridResponse,
   MapLayerMode,
+  NearestDistanceThreshold,
+  NearestIslandsResponse,
+  RegionViewMode,
   RegionsResponse,
   SummaryResponse,
   TrendGranularity,
@@ -68,11 +72,18 @@ export const App: React.FC = () => {
   const [layerMode, setLayerMode] = useState<MapLayerMode>("epicenter");
   const [gridStep, setGridStep] = useState<2 | 4>(2);
   const [granularity, setGranularity] = useState<TrendGranularity>("year");
+  const [regionView, setRegionView] = useState<RegionViewMode>("land");
+  const [nearestThreshold, setNearestThreshold] = useState<NearestDistanceThreshold>(100);
   const [reloadNonce, setReloadNonce] = useState(0);
 
   const [feedState, setFeedState] = useState<PanelAsync<FeedStatusResponse>>(initPanel);
   const [summaryState, setSummaryState] = useState<PanelAsync<SummaryResponse>>(initPanel);
   const [regionsState, setRegionsState] = useState<PanelAsync<RegionsResponse>>(initPanel);
+  const [nearestState, setNearestState] = useState<PanelAsync<NearestIslandsResponse>>({
+    data: null,
+    loading: false,
+    error: null,
+  });
   const [distState, setDistState] = useState<PanelAsync<DistributionsResponse>>(initPanel);
   const [trendsState, setTrendsState] = useState<PanelAsync<TrendsResponse>>(initPanel);
   const [yearlyTrendsState, setYearlyTrendsState] = useState<PanelAsync<TrendsResponse>>(initPanel);
@@ -248,6 +259,18 @@ export const App: React.FC = () => {
   }, [filters, layerMode, gridStep, reloadNonce]);
 
   useEffect(() => {
+    if (regionView !== "nearest") return;
+    const controller = new AbortController();
+    setNearestState((s) => ({ ...s, loading: true, error: null }));
+    fetchNearestIslands(filters, nearestThreshold, controller.signal)
+      .then((data) => setNearestState({ data, loading: false, error: null }))
+      .catch((err) => {
+        if (!isAbortError(err)) setNearestState({ data: null, loading: false, error: errorMessage(err) });
+      });
+    return () => controller.abort();
+  }, [filters, regionView, nearestThreshold, reloadNonce]);
+
+  useEffect(() => {
     if (!selectedEvent) return;
     const controller = new AbortController();
     setDetailState({ data: null, loading: true, error: null });
@@ -365,10 +388,17 @@ export const App: React.FC = () => {
           <div className="grid-12">
             <RegionRanking
               data={regionsState.data}
+              nearestData={nearestState.data}
               yearlyTrends={yearlyTrendsState.data}
               activeRegions={filters.regions}
+              regionView={regionView}
+              nearestThreshold={nearestThreshold}
               loading={regionsState.loading}
+              nearestLoading={nearestState.loading}
               error={regionsState.error}
+              nearestError={nearestState.error}
+              onRegionViewChange={setRegionView}
+              onNearestThresholdChange={setNearestThreshold}
               onToggleRegion={handleToggleRegion}
               onRetry={retryAll}
               onResetFilter={handleResetFilters}

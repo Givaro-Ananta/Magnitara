@@ -6,6 +6,8 @@ import {
   FeedStatusResponse,
   FilterState,
   GridResponse,
+  NearestDistanceThreshold,
+  NearestIslandsResponse,
   RegionsResponse,
   SummaryResponse,
   TrendGranularity,
@@ -49,6 +51,23 @@ export function fetchSummary(filters: FilterState, signal?: AbortSignal): Promis
 export function fetchRegions(filters: FilterState, signal?: AbortSignal): Promise<RegionsResponse> {
   const p = buildSharedParams(filters);
   return fetchJson<RegionsResponse>(`${API_BASE}/analytics/regions?${p.toString()}`, signal);
+}
+
+export function fetchNearestIslands(
+  filters: FilterState,
+  threshold: NearestDistanceThreshold,
+  signal?: AbortSignal
+): Promise<NearestIslandsResponse> {
+  const p = buildSharedParams(filters);
+  if (threshold === "all") {
+    p.set("unbounded", "true");
+  } else {
+    p.set("max_distance_km", String(threshold));
+  }
+  return fetchJson<NearestIslandsResponse>(
+    `${API_BASE}/analytics/nearest-islands?${p.toString()}`,
+    signal
+  );
 }
 
 export function fetchDistributions(filters: FilterState, signal?: AbortSignal): Promise<DistributionsResponse> {
