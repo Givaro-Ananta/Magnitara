@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
+  fetchClusters,
   fetchDistributions,
   fetchEventDetail,
   fetchEventsGeoJson,
@@ -12,6 +13,7 @@ import {
   fetchTrends,
 } from "./api/client";
 import { AboutSection } from "./components/AboutSection";
+import { ClustersPanel } from "./components/ClustersPanel";
 import { DistributionsPanel } from "./components/DistributionsPanel";
 import { EventDetailDrawer } from "./components/EventDetailDrawer";
 import { EventsTable } from "./components/EventsTable";
@@ -24,6 +26,9 @@ import { Sidebar } from "./components/Sidebar";
 import { StatCards } from "./components/StatCards";
 import { TrendsPanel } from "./components/TrendsPanel";
 import {
+  ClusterItem,
+  ClusterProfileKey,
+  ClustersResponse,
   DistributionsResponse,
   EventDetailResponse,
   EventItem,
@@ -74,6 +79,8 @@ export const App: React.FC = () => {
   const [granularity, setGranularity] = useState<TrendGranularity>("year");
   const [regionView, setRegionView] = useState<RegionViewMode>("land");
   const [nearestThreshold, setNearestThreshold] = useState<NearestDistanceThreshold>(100);
+  const [clusterProfile, setClusterProfile] = useState<ClusterProfileKey>("standard");
+  const [focusedCluster, setFocusedCluster] = useState<ClusterItem | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
 
   const [feedState, setFeedState] = useState<PanelAsync<FeedStatusResponse>>(initPanel);
@@ -84,6 +91,7 @@ export const App: React.FC = () => {
     loading: false,
     error: null,
   });
+  const [clustersState, setClustersState] = useState<PanelAsync<ClustersResponse>>(initPanel);
   const [distState, setDistState] = useState<PanelAsync<DistributionsResponse>>(initPanel);
   const [trendsState, setTrendsState] = useState<PanelAsync<TrendsResponse>>(initPanel);
   const [yearlyTrendsState, setYearlyTrendsState] = useState<PanelAsync<TrendsResponse>>(initPanel);
@@ -271,6 +279,18 @@ export const App: React.FC = () => {
   }, [filters, regionView, nearestThreshold, reloadNonce]);
 
   useEffect(() => {
+    const controller = new AbortController();
+    setClustersState((s) => ({ ...s, loading: true, error: null }));
+    setFocusedCluster(null);
+    fetchClusters(filters, clusterProfile, controller.signal)
+      .then((data) => setClustersState({ data, loading: false, error: null }))
+      .catch((err) => {
+        if (!isAbortError(err)) setClustersState({ data: null, loading: false, error: errorMessage(err) });
+      });
+    return () => controller.abort();
+  }, [filters, clusterProfile, reloadNonce]);
+
+  useEffect(() => {
     if (!selectedEvent) return;
     const controller = new AbortController();
     setDetailState({ data: null, loading: true, error: null });
@@ -315,6 +335,22 @@ export const App: React.FC = () => {
   const handleSelectMapEvent = useCallback((source: string, id: string, lon?: number, lat?: number) => {
     lastTriggerRef.current = document.activeElement as HTMLElement | null;
     setSelectedEvent({ source, id, lon, lat });
+  }, []);
+
+  const handleFocusCluster = useCallback((cluster: ClusterItem) => {
+    setLayerMode("clusters");
+    setFocusedCluster(cluster);
+    document.getElementById("monitoring")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, []);
+
+  const handleInspectClusterPeak = useCallback((cluster: ClusterItem) => {
+    lastTriggerRef.current = document.activeElement as HTMLElement | null;
+    setSelectedEvent({
+      source: cluster.peak_source,
+      id: cluster.peak_event_id,
+      lon: cluster.centroid_lon,
+      lat: cluster.centroid_lat,
+    });
   }, []);
 
   const handleCloseDrawer = useCallback(() => {
@@ -364,6 +400,8 @@ export const App: React.FC = () => {
               geojson={geoState.data}
               regionsData={regionsState.data}
               gridData={gridState.data}
+              clustersData={clustersState.data}
+              focusedCluster={focusedCluster}
               gridStep={gridStep}
               onGridStepChange={setGridStep}
               layerMode={layerMode}
@@ -421,6 +459,21 @@ export const App: React.FC = () => {
                 onResetFilter={handleResetFilters}
               />
             </div>
+          </div>
+
+          <div className="grid-12">
+            <ClustersPanel
+              data={clustersState.data}
+              profile={clusterProfile}
+              onProfileChange={setClusterProfile}
+              focusedClusterId={focusedCluster?.cluster_id ?? null}
+              onFocusCluster={handleFocusCluster}
+              onInspectPeak={handleInspectClusterPeak}
+              loading={clustersState.loading}
+              error={clustersState.error}
+              onRetry={retryAll}
+              onResetFilter={handleResetFilters}
+            />
           </div>
 
           <div className="grid-12">

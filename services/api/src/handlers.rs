@@ -96,6 +96,26 @@ pub fn resolve_threshold_km(max_distance_km: Option<f64>, unbounded: Option<bool
     }
 }
 
+#[derive(Debug, Deserialize)]
+pub struct ClustersQuery {
+    #[serde(flatten)]
+    pub filter: SharedFilterParams,
+    pub profile: Option<String>,
+    pub limit: Option<i64>,
+}
+
+pub fn resolve_cluster_profile(raw: Option<&str>) -> &'static str {
+    match raw.map(str::trim) {
+        Some("tight") => "tight",
+        Some("broad") => "broad",
+        _ => "standard",
+    }
+}
+
+pub fn resolve_cluster_limit(raw: Option<i64>) -> i64 {
+    raw.unwrap_or(100).clamp(1, 200)
+}
+
 #[derive(Debug, Serialize)]
 pub struct EventItem {
     pub source: String,
@@ -1050,9 +1070,209 @@ pub async fn analytics_nearest_islands(
     })))
 }
 
+pub async fn analytics_clusters(
+    AxumQuery(q): AxumQuery<ClustersQuery>,
+) -> laravel::Result<Json<Value>> {
+    let t0 = Instant::now();
+    let built = q.filter.build();
+    let events_table = built.namespace.events_current_table();
+    let runs_table = built.namespace.st_dbscan_runs_table();
+    let clusters_table = built.namespace.st_dbscan_clusters_table();
+    let members_table = built.namespace.st_dbscan_members_table();
+    let profile = resolve_cluster_profile(q.profile.as_deref());
+    let limit = resolve_cluster_limit(q.limit);
+    let conn = db::default_connection()?;
+
+    let runs_sql = format!(
+        "SELECT \
+            profile_key, label, description, algorithm_version, \
+            eps_km, eps_days, min_samples, \
+            total_events, clustered_events, noise_events, cluster_count, \
+            to_char(computed_at_utc AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS computed_at_utc \
+         FROM {runs_table} \
+         ORDER BY eps_km ASC, eps_days ASC"
+    );
+    let run_rows = conn.query(db::AssertSqlSafe(runs_sql)).select().await?;
+
+    let mut available_profiles: Vec<Value> = Vec::with_capacity(run_rows.len());
+    let mut selected_run: Option<Value> = None;
+
+    for r in run_rows {
+        let key: String = r.try_get("profile_key")?;
+        let total_ev: i32 = r.try_get("total_events")?;
+        let clustered_ev: i32 = r.try_get("clustered_events")?;
+        let clustered_pct = if total_ev > 0 {
+            ((clustered_ev as f64) * 10000.0 / (total_ev as f64)).round() / 100.0
+        } else {
+            0.0
+        };
+        let item = json!({
+            "profile_key": key,
+            "label": r.try_get::<String>("label")?,
+            "description": r.try_get::<String>("description")?,
+            "algorithm_version": r.try_get::<String>("algorithm_version")?,
+            "eps_km": r.try_get::<f64>("eps_km")?,
+            "eps_days": r.try_get::<f64>("eps_days")?,
+            "min_samples": r.try_get::<i32>("min_samples")?,
+            "total_events": total_ev,
+            "clustered_events": clustered_ev,
+            "noise_events": r.try_get::<i32>("noise_events")?,
+            "clustered_pct": clustered_pct,
+            "cluster_count": r.try_get::<i32>("cluster_count")?,
+            "computed_at_utc": r.try_get::<String>("computed_at_utc")?,
+        });
+        if key == profile {
+            selected_run = Some(item.clone());
+        }
+        available_profiles.push(item);
+    }
+
+    let mut recon_params = built.params.clone();
+    recon_params.push(SqlParam::Text(profile.to_owned()));
+    let profile_param_idx = recon_params.len();
+
+    let recon_sql = format!(
+        "WITH filtered AS ( \
+            SELECT source, source_event_id \
+            FROM {events_table} \
+            WHERE {} \
+         ) \
+         SELECT \
+            COUNT(*)::bigint AS total_filtered_events, \
+            COUNT(m.cluster_id)::bigint AS clustered_events, \
+            COUNT(DISTINCT m.cluster_id)::bigint AS active_cluster_count \
+         FROM filtered f \
+         LEFT JOIN {members_table} m \
+           ON m.profile_key = ${profile_param_idx} \
+          AND m.source = f.source \
+          AND m.source_event_id = f.source_event_id",
+        built.where_sql
+    );
+    let recon_row = bind_params(conn.query(db::AssertSqlSafe(recon_sql)), &recon_params)
+        .select_one()
+        .await?
+        .ok_or_else(|| laravel::Error::msg("empty clusters reconciliation result"))?;
+
+    let total_filtered_events: i64 = recon_row.try_get("total_filtered_events")?;
+    let clustered_events: i64 = recon_row.try_get("clustered_events")?;
+    let noise_events: i64 = (total_filtered_events - clustered_events).max(0);
+    let active_cluster_count: i64 = recon_row.try_get("active_cluster_count")?;
+    let clustered_pct = if total_filtered_events > 0 {
+        ((clustered_events as f64) * 10000.0 / (total_filtered_events as f64)).round() / 100.0
+    } else {
+        0.0
+    };
+
+    let mut list_params = recon_params;
+    list_params.push(SqlParam::Int(limit));
+    let limit_param_idx = list_params.len();
+
+    let list_sql = format!(
+        "WITH filtered AS ( \
+            SELECT source, source_event_id \
+            FROM {events_table} \
+            WHERE {} \
+         ), \
+         matched AS ( \
+            SELECT m.cluster_id, COUNT(*)::bigint AS matched_event_count \
+            FROM filtered f \
+            JOIN {members_table} m \
+              ON m.profile_key = ${profile_param_idx} \
+             AND m.source = f.source \
+             AND m.source_event_id = f.source_event_id \
+            GROUP BY m.cluster_id \
+         ) \
+         SELECT \
+            c.cluster_id, \
+            c.event_count, \
+            mt.matched_event_count, \
+            c.core_count, \
+            c.border_count, \
+            to_char(c.start_time_utc AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS start_time_utc, \
+            to_char(c.end_time_utc AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS end_time_utc, \
+            c.duration_days, \
+            c.centroid_lat, \
+            c.centroid_lon, \
+            c.radius_km, \
+            c.max_magnitude, \
+            c.median_magnitude, \
+            c.median_depth_km, \
+            c.peak_source, \
+            c.peak_event_id, \
+            to_char(c.peak_event_time_utc AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS peak_event_time_utc, \
+            c.peak_place, \
+            c.dominant_region_group, \
+            c.dominant_nearest_island, \
+            c.offshore_ratio, \
+            ST_AsGeoJSON(ST_SimplifyPreserveTopology(c.hull_geom, 0.01), 4) AS hull_geojson \
+         FROM matched mt \
+         JOIN {clusters_table} c \
+           ON c.profile_key = ${profile_param_idx} \
+          AND c.cluster_id = mt.cluster_id \
+         ORDER BY mt.matched_event_count DESC, c.max_magnitude DESC NULLS LAST, c.cluster_id ASC \
+         LIMIT ${limit_param_idx}",
+        built.where_sql
+    );
+
+    let cluster_rows = bind_params(conn.query(db::AssertSqlSafe(list_sql)), &list_params)
+        .select()
+        .await?;
+
+    let mut clusters_json: Vec<Value> = Vec::with_capacity(cluster_rows.len());
+    for (idx, r) in cluster_rows.into_iter().enumerate() {
+        let hull_raw: Option<String> = r.try_get("hull_geojson")?;
+        let hull_value: Value = hull_raw
+            .as_deref()
+            .and_then(|s| serde_json::from_str::<Value>(s).ok())
+            .unwrap_or(Value::Null);
+
+        clusters_json.push(json!({
+            "rank": idx + 1,
+            "cluster_id": r.try_get::<i32>("cluster_id")?,
+            "event_count": r.try_get::<i32>("event_count")?,
+            "matched_event_count": r.try_get::<i64>("matched_event_count")?,
+            "core_count": r.try_get::<i32>("core_count")?,
+            "border_count": r.try_get::<i32>("border_count")?,
+            "start_time_utc": r.try_get::<String>("start_time_utc")?,
+            "end_time_utc": r.try_get::<String>("end_time_utc")?,
+            "duration_days": r.try_get::<f64>("duration_days")?,
+            "centroid_lat": r.try_get::<f64>("centroid_lat")?,
+            "centroid_lon": r.try_get::<f64>("centroid_lon")?,
+            "radius_km": r.try_get::<f64>("radius_km")?,
+            "max_magnitude": r.try_get::<Option<f64>>("max_magnitude")?,
+            "median_magnitude": r.try_get::<Option<f64>>("median_magnitude")?,
+            "median_depth_km": r.try_get::<Option<f64>>("median_depth_km")?,
+            "peak_source": r.try_get::<String>("peak_source")?,
+            "peak_event_id": r.try_get::<String>("peak_event_id")?,
+            "peak_event_time_utc": r.try_get::<String>("peak_event_time_utc")?,
+            "peak_place": r.try_get::<Option<String>>("peak_place")?,
+            "dominant_region_group": r.try_get::<String>("dominant_region_group")?,
+            "dominant_nearest_island": r.try_get::<Option<String>>("dominant_nearest_island")?,
+            "offshore_ratio": r.try_get::<f64>("offshore_ratio")?,
+            "hull_geometry": hull_value,
+        }));
+    }
+
+    metrics::record_request("analytics_clusters", 200, t0.elapsed().as_secs_f64());
+    Ok(Json(json!({
+        "dataset": built.namespace.as_str(),
+        "profile_key": profile,
+        "selected_profile": selected_run,
+        "available_profiles": available_profiles,
+        "total_filtered_events": total_filtered_events,
+        "clustered_events": clustered_events,
+        "noise_events": noise_events,
+        "clustered_pct": clustered_pct,
+        "active_cluster_count": active_cluster_count,
+        "reconciled": clustered_events + noise_events == total_filtered_events,
+        "clusters": clusters_json,
+        "disclaimer": "Eksperimen ST-DBSCAN (PRD §3.3) mengelompokkan kejadian tercatat menurut kedekatan ruang-waktu (Haversine km dan jendela hari). Bukan prediksi gempa, bukan klasifikasi gempa susulan resmi, dan bukan tingkat bahaya."
+    })))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::resolve_threshold_km;
+    use super::{resolve_cluster_limit, resolve_cluster_profile, resolve_threshold_km};
 
     #[test]
     fn nearest_island_threshold_defaults_and_bounds() {
@@ -1063,5 +1283,17 @@ mod tests {
         assert_eq!(resolve_threshold_km(Some(-10.0), None), Some(100.0));
         assert_eq!(resolve_threshold_km(Some(f64::NAN), None), Some(100.0));
         assert_eq!(resolve_threshold_km(Some(99999.0), None), Some(5000.0));
+    }
+
+    #[test]
+    fn st_dbscan_profile_and_limit_defaults_and_bounds() {
+        assert_eq!(resolve_cluster_profile(None), "standard");
+        assert_eq!(resolve_cluster_profile(Some("tight")), "tight");
+        assert_eq!(resolve_cluster_profile(Some("standard")), "standard");
+        assert_eq!(resolve_cluster_profile(Some("broad")), "broad");
+        assert_eq!(resolve_cluster_profile(Some("unknown")), "standard");
+        assert_eq!(resolve_cluster_limit(None), 100);
+        assert_eq!(resolve_cluster_limit(Some(0)), 1);
+        assert_eq!(resolve_cluster_limit(Some(500)), 200);
     }
 }

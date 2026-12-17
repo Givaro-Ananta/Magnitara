@@ -1,7 +1,7 @@
 # Magnitara
 
 [![Magnitara CI](https://github.com/Givaro-Ananta/Magnitara/actions/workflows/ci.yml/badge.svg)](https://github.com/Givaro-Ananta/Magnitara/actions/workflows/ci.yml)
-![Release](https://img.shields.io/badge/release-v1.1.0-7a4b2a)
+![Release](https://img.shields.io/badge/release-v1.2.0-7a4b2a)
 ![Rust](https://img.shields.io/badge/Laravel%20Rust-0.3.0%20%7C%20Rust%201.100.1-b45309)
 ![PostGIS](https://img.shields.io/badge/PostGIS-16--3.4-5d371d)
 ![Frontend](https://img.shields.io/badge/Dashboard-React%2019%20%2B%20MapLibre%20GL-261c15)
@@ -78,6 +78,7 @@ Diagram arsitektur berikut menjelaskan alur data dan 11 komponen utama pada plat
 - **Filter bersama tersinkron di URL:** mode (`Live`, `Historis`, `Replay`), periode cepat (`30 hari`, `1 tahun`, `2016-2026`) atau rentang tanggal kustom (UTC), wilayah, band magnitudo, dan band kedalaman.
 - **Statistik & Klasifikasi Wilayah:** 4 kartu ringkas, tabel peringkat 7 kelompok pulau daratan Indonesia + 3 kategori non-daratan yang direkonsiliasi 100%, lengkap dengan sparkline tahunan dan klik baris untuk menyaring peta.
 - **Analisis Pulau Terdekat (Fitur P1, Khusus Episenter Lepas Pantai):** toggle terpisah `Pulau Terdekat (Laut)` di panel wilayah, toggle `Kolom pulau terdekat` di daftar kejadian, dan baris jarak geodetik di laci detail. Jarak dihitung menggunakan `ST_Distance` WGS84 pada PostGIS terhadap subdivisi lossless poligon beku GADM v4.1 Indonesia (`17.870` sub-poligon) dengan ambang terukur (`<= 50 km`, `<= 100 km`, `<= 200 km`, `Semua jarak`), tanpa pernah melabeli episenter laut sebagai gempa daratan.
+- **Eksperimen Klaster Spasial-Temporal ST-DBSCAN (PRD §3.3):** pengelompokan eksploratif kejadian gempa tercatat berdasarkan jarak geodetik Haversine (`eps_km`) dan jendela waktu (`eps_days`) dalam 3 profil sensitivitas (`Ketat 35 km / 7 hari`, `Standar 50 km / 14 hari`, `Luas 75 km / 30 hari`). Disajikan sebagai lapisan peta `Klaster ST-DBSCAN` (convex hull PostGIS + pratinjau klaster) serta panel perbandingan yang direkonsiliasi 100% terhadap filter aktif, tanpa klaim prediksi atau risiko.
 - **Distribusi & Line Chart Tren:** distribusi band magnitudo dan kedalaman, grafik garis tren `Tahunan`/`Bulanan` dengan area hover vertikal penuh, penanda garis putus-putus `Saat ini` untuk periode parsial 2026, serta alternatif `Tampilan tabel`.
 - **Lokalisasi Bahasa Indonesia (PUEBI):** format angka desimal koma, tanggal lengkap UTC (`15 Desember 2026, 14:05:26 UTC`), koordinat (`LU/LS, BT/BB`), dan penerjemahan keterangan lokasi USGS ke bahasa Indonesia baku.
 - **Responsif & Aksesibel:** tata letak desktop, tablet, dan mobile (`360px`) dengan 4 tab navigasi bawah, target sentuh `>= 44px`, navigasi keyboard (`Tab`, `Escape`), serta kontras warna sesuai WCAG AA.
@@ -95,6 +96,21 @@ Rekonsiliasi 10 kategori wilayah (`11.404` kejadian, 100% cocok), distribusi ban
 Disajikan terpisah dari klasifikasi daratan melalui toggle `Pulau Terdekat (Laut)` dengan pilihan ambang jarak geodetik WGS84 (`<= 50 km`, `<= 100 km`, `<= 200 km`, `Semua jarak`) dan rekonsiliasi 100% terhadap seluruh `9.431` kejadian `Lepas pantai`:
 
 ![Analisis Pulau Terdekat Episenter Lepas Pantai](docs/screenshots/dashboard-nearest-islands.png)
+
+### Eksperimen Klaster Spasial-Temporal ST-DBSCAN (PRD §3.3)
+Modul Python murni `pipeline/analytics/st_dbscan.py` (Birant & Kut 2007, Haversine WGS84 + jendela hari) dijalankan pada `11.404` kejadian produksi (dan terisolasi pada `994` kejadian `replay`) dengan 3 profil sensitivitas parameter (manifest `data/manifests/st_dbscan_experiment_v1.json`):
+
+| Profil Parameter | `eps_km` / `eps_days` / `min_samples` | Jumlah Klaster | Dalam Klaster | Tunggal / Noise | Waktu Hitung |
+|---|---|---|---|---|---|
+| **Ketat** (`tight`) | `35 km` / `7 hari` / `8` | `69` | `2.083` (`18,27%`) | `9.321` (`81,73%`) | `79,0 ms` |
+| **Standar** (`standard`) | `50 km` / `14 hari` / `10` | `59` | `2.203` (`19,32%`) | `9.201` (`80,68%`) | `122,0 ms` |
+| **Luas** (`broad`) | `75 km` / `30 hari` / `15` | `42` | `2.319` (`20,33%`) | `9.085` (`79,67%`) | `218,4 ms` |
+
+Sekuens historis nyata yang terdeteksi pada profil `Standar` antara lain rangkaian Laut Sulawesi/Kablalan Jun-Agu 2026 (`248` kejadian, `M 7,8`), Laut Flores/Ende Agu-Okt 2026 (`235` kejadian, `M 7,8`), Laut Maluku/Bitung Apr-Mei 2026 (`147` kejadian, `M 7,4`), Tobelo Jan-Feb 2023 (`91` kejadian, `M 7,0`), Ternate Okt-Des 2019 (`84` kejadian, `M 7,1`), **Lombok Jul-Sep 2018 (`82` kejadian, `M 6,9`, `51,4 hari`)**, dan Laut Banda Nov 2023 (`72` kejadian, `M 7,1`). Lapisan peta menampilkan poligon convex hull PostGIS + pratinjau klaster, diikuti tabel sensitivitas yang tersinkron dengan filter aktif:
+
+![Lapisan Peta Klaster ST-DBSCAN Menyorot Sekuens Lombok 2018](docs/screenshots/dashboard-st-dbscan-map.png)
+
+![Panel Eksperimen Klaster Spasial-Temporal ST-DBSCAN](docs/screenshots/dashboard-st-dbscan-panel.png)
 
 ### Detail Kejadian, Lokalisasi PUEBI & Riwayat Revisi
 Klik kejadian pada peta atau daftar langsung memusatkan episenter asli dan membuka laci detail berformat tanggal Indonesia, koordinat `LU/LS, BT/BB`, terjemahan lokasi PUEBI, serta riwayat revisi sumber:
@@ -137,6 +153,7 @@ Navigasi bawah 4 tab (`Monitoring`, `Wilayah`, `Tren`, `Tentang`) tanpa menu ham
 │   ├── common/              # Kontrak 12 kolom, normalisasi, hash payload, klasifikasi band
 │   ├── batch/               # Pembekuan snapshot USGS, fetch partisi, loader PostGIS
 │   ├── geo/                 # Pemotong poligon GADM v4.1, klasifikasi spasial, export GeoJSON
+│   ├── analytics/           # Modul ST-DBSCAN spasial-temporal (st_dbscan.py, run_st_dbscan.py)
 │   └── benchmarks/          # Runner benchmark & verifikasi end-to-end Tahap 5
 ├── services/
 │   ├── api/                 # Layanan #8: REST API berbasis Laravel Rust (Cargo.toml, src/)
@@ -232,6 +249,7 @@ Seluruh endpoint bersifat **read-only** (`GET`) dan menerima parameter filter be
 - `GET /api/v1/analytics/summary` : ringkasan total kejadian, magnitudo maksimum, kedalaman median/rentang, dan proporsi lepas pantai
 - `GET /api/v1/analytics/regions` : rekonsiliasi 10 kategori wilayah & peringkat 7 pulau daratan Indonesia
 - `GET /api/v1/analytics/nearest-islands` : analisis pulau Indonesia terdekat (geodetik WGS84) khusus episenter `Lepas pantai` dengan parameter `max_distance_km` (`50`, `100`, `200`) atau `unbounded=true`
+- `GET /api/v1/analytics/clusters` : eksperimen klaster spasial-temporal ST-DBSCAN (`profile=tight|standard|broad`, `limit=1..200`) dengan rekonsiliasi filter aktif dan geometri convex hull PostGIS
 - `GET /api/v1/analytics/distributions` : distribusi band magnitudo dan band kedalaman
 - `GET /api/v1/analytics/trends` : seri waktu tahunan (`granularity=year`) atau bulanan (`granularity=month`)
 - `GET /api/v1/analytics/grid` : agregasi grid historis (`step=2` atau `step=4`)
@@ -243,9 +261,9 @@ Seluruh endpoint bersifat **read-only** (`GET`) dan menerima parameter filter be
 Seluruh pengujian dan benchmark dijalankan secara lokal pada tumpukan 11 container penuh (`docker compose --profile full`) di host Linux 11 GiB RAM. Artefak mentah tersimpan di `data/manifests/stage5_benchmark_v1.json` dan rincian lengkap di `Magnitara-Laporan-Stage-5.md`.
 
 ### 1. Uji Otomatis Unit, Linting & E2E
-- **Unit test Python (`pipeline`, `services/collector`, & integrasi PostGIS P1):** `26/26` lulus (`.venv/bin/python -m unittest discover -s tests -v`).
-- **Rust API (`services/api`):** `7/7` `cargo test` lulus; `cargo clippy --all-targets -- -D warnings` `0` peringatan; endpoint P1 `/api/v1/analytics/nearest-islands` terukur `p50 = 31,03 ms` dan `p95 = 49,70 ms` pada dataset penuh (`9.431` lepas pantai, `0` selisih paritas vs brute-force `ST_Distance`).
-- **Frontend Dashboard (`services/dashboard`):** `npm run build` (`tsc --noEmit && vite build`) lulus tanpa galat; uji Playwright E2E pada container produksi (`http://127.0.0.1:3000`) lulus untuk mode `Historis` (`11.404` kejadian), `Live` (`usgs_4.5_day`, `is_stale: false`), `Replay` (`994` kejadian terisolasi + banner `SIMULASI: bukan data produksi`), dan mobile `360px` (`4` tab bawah, `0` overflow horizontal, `0` galat JS, `0` respons HTTP `>= 400`).
+- **Unit test Python (`pipeline`, `services/collector`, integrasi PostGIS P1 & ST-DBSCAN):** `32/32` lulus (`.venv/bin/python -m unittest discover -s tests -v`).
+- **Rust API (`services/api`):** `8/8` `cargo test` lulus; `cargo clippy --all-targets -- -D warnings` `0` peringatan; endpoint P1 `/api/v1/analytics/nearest-islands` terukur `p50 = 31,03 ms` dan `p95 = 49,70 ms` pada dataset penuh (`9.431` lepas pantai, `0` selisih paritas vs brute-force `ST_Distance`), serta endpoint ST-DBSCAN `/api/v1/analytics/clusters` terukur `p50 = 14,84 ms` dan `p95 = 21,04 ms` (`11.404` kejadian, rekonsiliasi 100%).
+- **Frontend Dashboard (`services/dashboard`):** `npm run build` (`tsc --noEmit && vite build`) lulus tanpa galat; uji Playwright E2E pada container produksi (`http://127.0.0.1:3000`) lulus untuk mode `Historis` (`11.404` kejadian), `Live` (`usgs_4.5_day`, `is_stale: false`), `Replay` (`994` kejadian terisolasi + banner `SIMULASI: bukan data produksi`), lapisan & panel `Klaster ST-DBSCAN` (3 profil, pratinjau hull Lombok 2018, laci detail puncak), dan mobile `360px` (`4` tab bawah, target sentuh `>= 44px`, `0` overflow horizontal, `0` galat JS, `0` respons HTTP `>= 400`).
 
 ### 2. Benchmark Latensi API & Replay Stres (Terukur)
 
@@ -259,9 +277,13 @@ Seluruh pengujian dan benchmark dijalankan secara lokal pada tumpukan 11 contain
 | Jejak memori 11 container aktif bersamaan (`cgroup v2`) | `<= 6,0 GiB`, `0` OOM | Plafon `mem_limit`: `5,78 GiB`; RSS+swap gabungan: **`2,991 GiB`**; jumlah puncak individu (`sum of peaks`): **`3,410 GiB`**; `0` OOM, `0` restart | Lulus |
 | Observabilitas & orkestrasi (`:9090`, `:3001`, `:8088`) | Target `up`, dashboard ter-provision, DAG valid | 3/3 target Prometheus `up`, Grafana `magnitara-ops-v1` aktif, Airflow memuat `magnitara_batch_archive_pipeline` (`0` import errors) | Lulus |
 
-### 3. Menjalankan Ulang Benchmark Tahap 5
+### 3. Menjalankan Ulang Eksperimen ST-DBSCAN & Benchmark Tahap 5
 
 ```bash
+# Jalankan ulang eksperimen sensitivitas ST-DBSCAN (public & replay)
+.venv/bin/python -m pipeline.analytics.run_st_dbscan
+
+# Jalankan ulang benchmark end-to-end Tahap 5
 .venv/bin/python -m pipeline.benchmarks.run_stage5_benchmark \
   --api-iterations 30 \
   --replay-count 1000 \
