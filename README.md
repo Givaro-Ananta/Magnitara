@@ -1,10 +1,10 @@
 # Magnitara
 
 [![Magnitara CI](https://github.com/Givaro-Ananta/Magnitara/actions/workflows/ci.yml/badge.svg)](https://github.com/Givaro-Ananta/Magnitara/actions/workflows/ci.yml)
-![Release](https://img.shields.io/badge/release-v1.1.0-0f766e)
+![Release](https://img.shields.io/badge/release-v1.1.0-7a4b2a)
 ![Rust](https://img.shields.io/badge/Laravel%20Rust-0.3.0%20%7C%20Rust%201.100.1-b45309)
-![PostGIS](https://img.shields.io/badge/PostGIS-16--3.4-1d4ed8)
-![Frontend](https://img.shields.io/badge/Dashboard-React%2019%20%2B%20MapLibre%20GL-0f172a)
+![PostGIS](https://img.shields.io/badge/PostGIS-16--3.4-5d371d)
+![Frontend](https://img.shields.io/badge/Dashboard-React%2019%20%2B%20MapLibre%20GL-261c15)
 
 Platform pemantauan katalog gempa bumi tercatat dan klasifikasi wilayah geospasial untuk kawasan Nusantara (lintang `-12°` sampai `8°`, bujur `94°` sampai `142°`, `M >= 4,5`), berbasis data terbuka **USGS FDSN / GeoJSON Feed**, poligon referensi beku **GADM v4.1 (EPSG:4326)**, **PostGIS**, API **Laravel Rust**, dan dashboard interaktif **MapLibre GL JS**.
 

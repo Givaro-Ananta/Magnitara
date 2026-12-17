@@ -6,39 +6,39 @@
 @font-face { font-family: 'Inter'; font-weight: 500; src: url('file:///mnt/disk_d/PORTOFOLIO/gempa/services/dashboard/node_modules/%40fontsource/inter/files/inter-latin-500-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Inter'; font-weight: 600; src: url('file:///mnt/disk_d/PORTOFOLIO/gempa/services/dashboard/node_modules/%40fontsource/inter/files/inter-latin-600-normal.woff2') format('woff2'); }
 
-      .outer-card { fill: #FFFFFF; stroke: #0F6670; stroke-width: 4.5; }
-      .col-strip { fill: #E6F2F3; }
-      .col-title { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 21px; font-weight: 700; fill: #14222B; }
-      .col-rule { stroke: #14222B; stroke-width: 1.6; opacity: 0.72; }
-      .lbl-strong { font-family: 'Inter', sans-serif; font-size: 13.5px; font-weight: 600; fill: #14222B; }
-      .lbl-cap { font-family: 'Inter', sans-serif; font-size: 12.5px; font-weight: 500; fill: #2C3E47; }
-      .lbl-muted { font-family: 'Inter', sans-serif; font-size: 11.5px; font-weight: 500; fill: #52646D; }
-      .tech-tag { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 14px; font-weight: 700; fill: #0F6670; }
-      .tech-pill { fill: #FFFFFF; stroke: #BDD5D8; stroke-width: 1.3; }
-      .icon-stroke { fill: none; stroke: #14222B; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
-      .icon-accent { fill: none; stroke: #0F6670; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-      .flow-dash { fill: none; stroke: #14222B; stroke-width: 2.2; stroke-dasharray: 7 5; stroke-linecap: round; stroke-linejoin: round; }
-      .flow-bracket { fill: none; stroke: #14222B; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      .outer-card { fill: #FFFFFF; stroke: #7A4B2A; stroke-width: 4.5; }
+      .col-strip { fill: #F3EAE1; }
+      .col-title { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 21px; font-weight: 700; fill: #261C15; }
+      .col-rule { stroke: #261C15; stroke-width: 1.6; opacity: 0.72; }
+      .lbl-strong { font-family: 'Inter', sans-serif; font-size: 13.5px; font-weight: 600; fill: #261C15; }
+      .lbl-cap { font-family: 'Inter', sans-serif; font-size: 12.5px; font-weight: 500; fill: #3E3026; }
+      .lbl-muted { font-family: 'Inter', sans-serif; font-size: 11.5px; font-weight: 500; fill: #5F5044; }
+      .tech-tag { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 14px; font-weight: 700; fill: #7A4B2A; }
+      .tech-pill { fill: #FFFFFF; stroke: #D8C7B6; stroke-width: 1.3; }
+      .icon-stroke { fill: none; stroke: #261C15; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+      .icon-accent { fill: none; stroke: #7A4B2A; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      .flow-dash { fill: none; stroke: #261C15; stroke-width: 2.2; stroke-dasharray: 7 5; stroke-linecap: round; stroke-linejoin: round; }
+      .flow-bracket { fill: none; stroke: #261C15; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
       .flow-replay { fill: none; stroke: #5B3FA0; stroke-width: 2.0; stroke-dasharray: 5 5; stroke-linecap: round; stroke-linejoin: round; }
-      .flow-ops { fill: none; stroke: #52646D; stroke-width: 1.9; stroke-dasharray: 3 4; stroke-linecap: round; stroke-linejoin: round; }
-      .lane-badge { font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 600; fill: #0F6670; }
+      .flow-ops { fill: none; stroke: #5F5044; stroke-width: 1.9; stroke-dasharray: 3 4; stroke-linecap: round; stroke-linejoin: round; }
+      .lane-badge { font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 600; fill: #7A4B2A; }
       .lane-badge-r { font-family: 'Inter', sans-serif; font-size: 11px; font-weight: 600; fill: #5B3FA0; }
-      .lane-badge-m { font-family: 'Inter', sans-serif; font-size: 10.5px; font-weight: 600; fill: #52646D; }
+      .lane-badge-m { font-family: 'Inter', sans-serif; font-size: 10.5px; font-weight: 600; fill: #5F5044; }
     </style>
 
     <marker id="arr-ink" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-      <path d="M 1 2 L 9.5 6 L 1 10" fill="none" stroke="#14222B" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 1 2 L 9.5 6 L 1 10" fill="none" stroke="#261C15" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
     <marker id="arr-replay" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
       <path d="M 1 2 L 9.5 6 L 1 10" fill="none" stroke="#5B3FA0" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
     <marker id="arr-ops" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
-      <path d="M 1 2 L 9.5 6 L 1 10" fill="none" stroke="#52646D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 1 2 L 9.5 6 L 1 10" fill="none" stroke="#5F5044" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
   </defs>
 
   <!-- Clean framed white container (consistent in GitHub Light & Dark mode) -->
-  <rect x="0" y="0" width="1560" height="760" fill="#F4F7F7"/>
+  <rect x="0" y="0" width="1560" height="760" fill="#F7F4F0"/>
   <rect x="24" y="24" width="1512" height="712" rx="34" class="outer-card"/>
 
   <!-- ================= STAGE COLUMN STRIPS ================= -->
@@ -131,7 +131,7 @@
     <polygon points="30,10 52,20 30,30 8,20" class="icon-stroke"/>
     <polyline points="8,30 30,40 52,30" class="icon-stroke"/>
     <polyline points="8,40 30,50 52,40" class="icon-stroke"/>
-    <circle cx="46" cy="48" r="9" fill="#E6F2F3" stroke="#0F6670" stroke-width="2.0"/>
+    <circle cx="46" cy="48" r="9" fill="#F3EAE1" stroke="#7A4B2A" stroke-width="2.0"/>
     <polyline points="43,48 46,51 50,45" class="icon-accent"/>
   </g>
   <text x="331" y="492" text-anchor="middle" class="lbl-cap">Backfill berpartisi &amp;</text>
@@ -160,7 +160,7 @@
     <ellipse cx="38" cy="18" rx="16" ry="6" class="icon-stroke"/>
     <path d="M22,18 V44 C22,48 54,48 54,44 V18" class="icon-stroke"/>
     <path d="M22,31 C22,35 54,35 54,31" class="icon-stroke"/>
-    <circle cx="16" cy="24" r="10" fill="#E6F2F3" stroke="#14222B" stroke-width="2.0"/>
+    <circle cx="16" cy="24" r="10" fill="#F3EAE1" stroke="#261C15" stroke-width="2.0"/>
     <circle cx="16" cy="24" r="3.5" class="icon-accent"/>
   </g>
   <text x="559" y="492" text-anchor="middle" class="lbl-cap">Normalisasi 12 field,</text>
@@ -182,7 +182,7 @@
   <g transform="translate(765, 410)">
     <polygon points="10,14 34,8 54,20 48,46 18,50 6,32" class="icon-stroke"/>
     <circle cx="30" cy="29" r="9" class="icon-accent"/>
-    <circle cx="30" cy="29" r="2.5" fill="#0F6670"/>
+    <circle cx="30" cy="29" r="2.5" fill="#7A4B2A"/>
     <line x1="39" y1="29" x2="52" y2="29" class="icon-accent"/>
   </g>
   <text x="797" y="490" text-anchor="middle" class="lbl-cap">Klasifikasi ST_Covers (P0)</text>
@@ -200,8 +200,8 @@
   <g transform="translate(1021, 188)">
     <rect x="8" y="8" width="52" height="16" rx="4" class="icon-stroke"/>
     <rect x="8" y="29" width="52" height="16" rx="4" class="icon-stroke"/>
-    <circle cx="18" cy="16" r="2.5" fill="#0F6670"/>
-    <circle cx="18" cy="37" r="2.5" fill="#0F6670"/>
+    <circle cx="18" cy="16" r="2.5" fill="#7A4B2A"/>
+    <circle cx="18" cy="37" r="2.5" fill="#7A4B2A"/>
     <line x1="27" y1="16" x2="51" y2="16" class="icon-stroke"/>
     <line x1="27" y1="37" x2="51" y2="37" class="icon-stroke"/>
     <path d="M34,45 V56 M22,56 H46" class="icon-stroke"/>
@@ -227,13 +227,13 @@
   <g transform="translate(1306, 274)">
     <rect x="4" y="6" width="112" height="76" rx="8" class="icon-stroke"/>
     <line x1="4" y1="22" x2="116" y2="22" class="icon-stroke"/>
-    <circle cx="15" cy="14" r="2.2" fill="#14222B"/>
-    <circle cx="24" cy="14" r="2.2" fill="#14222B"/>
+    <circle cx="15" cy="14" r="2.2" fill="#261C15"/>
+    <circle cx="24" cy="14" r="2.2" fill="#261C15"/>
     <circle cx="30" cy="46" r="10" class="icon-accent"/>
     <circle cx="48" cy="60" r="6" class="icon-accent"/>
-    <circle cx="22" cy="64" r="4" fill="#0F6670"/>
+    <circle cx="22" cy="64" r="4" fill="#7A4B2A"/>
     <polyline points="66,64 78,48 90,54 104,34" class="icon-stroke"/>
-    <circle cx="104" cy="34" r="3.5" fill="#0F6670"/>
+    <circle cx="104" cy="34" r="3.5" fill="#7A4B2A"/>
     <line x1="60" y1="82" x2="60" y2="98" class="icon-stroke"/>
     <line x1="38" y1="98" x2="82" y2="98" class="icon-stroke"/>
   </g>
@@ -247,7 +247,7 @@
   <text x="1362" y="542" text-anchor="middle" class="lbl-muted">Grafana (:3001) terpisah untuk</text>
   <text x="1362" y="558" text-anchor="middle" class="lbl-muted">pemantauan operasional tim</text>
 
-  <rect x="1252" y="610" width="220" height="58" rx="8" fill="#FFFFFF" stroke="#D5DEE0" stroke-width="1.3"/>
+  <rect x="1252" y="610" width="220" height="58" rx="8" fill="#FFFFFF" stroke="#E2D9CE" stroke-width="1.3"/>
   <text x="1362" y="632" text-anchor="middle" class="lbl-muted">Katalog USGS tercatat (M &gt;= 4,5).</text>
   <text x="1362" y="650" text-anchor="middle" class="lbl-muted">Bukan prediksi atau peringatan dini.</text>
 

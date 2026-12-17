@@ -107,7 +107,7 @@ export const DistributionsPanel: React.FC<DistributionsPanelProps> = ({
                           style={{
                             width: `${(row.count * 100) / maxMagCount}%`,
                             minWidth: "6px",
-                            background: MAG_COLORS[row.band] || "#0F6670",
+                            background: MAG_COLORS[row.band] || "#7A4B2A",
                           }}
                         />
                       )}
@@ -160,7 +160,7 @@ export const DistributionsPanel: React.FC<DistributionsPanelProps> = ({
                           style={{
                             width: `${(row.count * 100) / maxDepthCount}%`,
                             minWidth: "6px",
-                            background: "#0F6670",
+                            background: "#7A4B2A",
                           }}
                         />
                       )}

@@ -54,7 +54,7 @@ const Sparkline: React.FC<{ values: number[]; label: string }> = ({ values, labe
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label}>
       <polyline
         fill="none"
-        stroke="#0F6670"
+        stroke="#7A4B2A"
         strokeWidth="1.75"
         strokeLinejoin="round"
         strokeLinecap="round"

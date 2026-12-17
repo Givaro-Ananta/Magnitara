@@ -414,14 +414,14 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
           {
             id: "bg-ocean",
             type: "background",
-            paint: { "background-color": "#D9E6EA" },
+            paint: { "background-color": "#DCE2DF" },
           },
           {
             id: "graticule-lines",
             type: "line",
             source: "graticule",
             paint: {
-              "line-color": "#BDD0D6",
+              "line-color": "#C5CEC9",
               "line-width": 0.75,
             },
           },
@@ -430,7 +430,7 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
             type: "line",
             source: "catalog-bbox",
             paint: {
-              "line-color": "#52646D",
+              "line-color": "#6E5D4F",
               "line-width": 1,
               "line-dasharray": [4, 3],
             },
@@ -609,8 +609,8 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
           "fill-color": [
             "case",
             ["==", ["get", "is_indonesia"], false],
-            "#E6ECEE",
-            "#F8FAFA",
+            "#EDE7DF",
+            "#FAF7F2",
           ],
           "fill-opacity": 1,
         },
@@ -625,21 +625,21 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
           "fill-color": [
             "case",
             ["==", ["get", "is_indonesia"], false],
-            "#D5DEE0",
+            "#E2D9CE",
             [
               "interpolate",
               ["linear"],
               ["coalesce", ["get", "event_count"], 0],
               0,
-              "#E4F2F3",
+              "#F3EAE1",
               25,
-              "#A6D4D8",
+              "#DEC4AC",
               100,
-              "#5FAAB2",
+              "#C1956E",
               300,
-              "#26818B",
+              "#9B673F",
               600,
-              "#0F6670",
+              "#7A4B2A",
             ],
           ],
           "fill-opacity": 0.9,
@@ -651,7 +651,7 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
         type: "line",
         source: "nusantara-regions",
         paint: {
-          "line-color": "#52646D",
+          "line-color": "#6E5D4F",
           "line-width": 0.85,
         },
       });
@@ -672,13 +672,13 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
             ["linear"],
             ["coalesce", ["get", "count"], 0],
             1,
-            "#D7ECEE",
+            "#EFE2D5",
             20,
-            "#8DC4CA",
+            "#D2AC88",
             100,
-            "#3B939D",
+            "#A87248",
             400,
-            "#0F6670",
+            "#7A4B2A",
           ],
           "fill-opacity": 0.78,
         },
@@ -690,7 +690,7 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
         source: "historical-grid",
         layout: { visibility: "none" },
         paint: {
-          "line-color": "#14222B",
+          "line-color": "#261C15",
           "line-width": 0.6,
           "line-opacity": 0.4,
         },
@@ -722,7 +722,7 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
         source: "earthquakes",
         filter: ["has", "point_count"],
         paint: {
-          "circle-color": "#0F6670",
+          "circle-color": "#7A4B2A",
           "circle-stroke-color": "#FFFFFF",
           "circle-stroke-width": 1.5,
           "circle-radius": [
@@ -786,7 +786,7 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
             13,
             4,
           ],
-          "circle-stroke-color": "#14222B",
+          "circle-stroke-color": "#261C15",
           "circle-stroke-width": 1,
         },
       });
@@ -802,8 +802,8 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
         source: "preview-anchor",
         paint: {
           "circle-radius": ["coalesce", ["get", "ring_radius"], 18],
-          "circle-color": "rgba(15, 102, 112, 0.14)",
-          "circle-stroke-color": "#14222B",
+          "circle-color": "rgba(122, 75, 42, 0.14)",
+          "circle-stroke-color": "#261C15",
           "circle-stroke-width": 2.2,
         },
       });
@@ -831,8 +831,8 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
             21,
             15,
           ],
-          "circle-color": "rgba(15, 102, 112, 0.18)",
-          "circle-stroke-color": "#14222B",
+          "circle-color": "rgba(122, 75, 42, 0.18)",
+          "circle-stroke-color": "#261C15",
           "circle-stroke-width": 2.5,
         },
       });
@@ -853,7 +853,7 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
             "#C8432F",
             ">=7.0",
             "#6E1B3A",
-            "#0F6670",
+            "#7A4B2A",
           ],
           "circle-radius": [
             "match",
@@ -1660,7 +1660,7 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
           <span className="legend-item">
             <span
               className="legend-dot"
-              style={{ width: 14, height: 14, background: "#0F6670", borderColor: "#FFFFFF" }}
+              style={{ width: 14, height: 14, background: "#7A4B2A", borderColor: "#FFFFFF" }}
               aria-hidden="true"
             />
             <span>Cluster (jumlah titik)</span>
