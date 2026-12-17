@@ -1,8 +1,16 @@
 # Magnitara
 
+[![Magnitara CI](https://github.com/Givaro-Ananta/Magnitara/actions/workflows/ci.yml/badge.svg)](https://github.com/Givaro-Ananta/Magnitara/actions/workflows/ci.yml)
+![Release](https://img.shields.io/badge/release-v1.0.0-0f766e)
+![Rust](https://img.shields.io/badge/Laravel%20Rust-0.3.0%20%7C%20Rust%201.100.1-b45309)
+![PostGIS](https://img.shields.io/badge/PostGIS-16--3.4-1d4ed8)
+![Frontend](https://img.shields.io/badge/Dashboard-React%2019%20%2B%20MapLibre%20GL-0f172a)
+
 Platform pemantauan katalog gempa bumi tercatat dan klasifikasi wilayah geospasial untuk kawasan Nusantara (lintang `-12°` sampai `8°`, bujur `94°` sampai `142°`, `M >= 4,5`), berbasis data terbuka **USGS FDSN / GeoJSON Feed**, poligon referensi beku **GADM v4.1 (EPSG:4326)**, **PostGIS**, API **Laravel Rust**, dan dashboard interaktif **MapLibre GL JS**.
 
 > **Batas ruang lingkup:** Magnitara menampilkan gempa `M >= 4,5` yang tercatat di katalog USGS dalam kotak geografis Nusantara, termasuk kejadian lepas pantai dan negara tetangga. Aplikasi ini bukan sistem prediksi gempa, bukan peringatan dini tsunami, dan bukan informasi keselamatan. Jumlah kejadian tercatat tidak sama dengan tingkat bahaya.
+
+![Dashboard Magnitara - Peta Sebaran Episenter Nusantara 2016-2026](docs/screenshots/dashboard-desktop-historis.png)
 
 ---
 
@@ -25,6 +33,57 @@ Seluruh angka di bawah ini berasal dari arsip beku yang diverifikasi pada `data/
 ## Arsitektur 11 Layanan
 
 Didefinisikan di `docker-compose.yml` dengan profil `core`, `streaming`, `batch`, `observability`, dan `full` (total alokasi plafon `mem_limit` seluruh 11 container `5.920 MiB` atau `5,78 GiB`, di bawah batas `6,0 GiB`).
+
+```mermaid
+flowchart LR
+    subgraph Sumber["Sumber Data Eksternal"]
+        USGS_LIVE["USGS GeoJSON Feed (4.5_day)"]
+        USGS_FDSN["USGS FDSN Archive (2016-2026)"]
+        GADM["Poligon Beku GADM v4.1 (EPSG:4326)"]
+    end
+
+    subgraph Streaming["Jalur Streaming Live"]
+        COL["1. Collector (Python)"]
+        K_LIVE["2. Kafka KRaft (magnitara.events.live)"]
+        SP_LIVE["3-5. Spark Structured Streaming"]
+    end
+
+    subgraph Batch["Jalur Batch Historis"]
+        AF["6. Airflow Standalone"]
+        SP_BATCH["Spark Batch & Parquet"]
+    end
+
+    subgraph Replay["Namespace Isolasi Replay"]
+        REP_PROD["Replay Producer (10 event/detik)"]
+        K_REP["Kafka (magnitara.events.replay)"]
+        SP_REP["Spark Replay Consumer"]
+    end
+
+    subgraph Storage["Gudang Spasial PostGIS"]
+        PG_PUB["7. PostGIS public.* (Produksi)"]
+        PG_REP["PostGIS replay.* (Simulasi)"]
+    end
+
+    subgraph Serving["Layanan Publik & Observabilitas"]
+        API["8. Laravel Rust API (:8080)"]
+        UI["9. Dashboard MapLibre (:3000)"]
+        PROM["10. Prometheus (:9090)"]
+        GRAF["11. Grafana (:3001)"]
+    end
+
+    USGS_LIVE --> COL
+    COL --> K_LIVE --> SP_LIVE --> PG_PUB
+    USGS_FDSN --> AF --> SP_BATCH --> PG_PUB
+    GADM --> PG_PUB
+    REP_PROD --> K_REP --> SP_REP --> PG_REP
+
+    PG_PUB --> API
+    PG_REP --> API
+    API --> UI
+    COL --> PROM
+    API --> PROM
+    PROM --> GRAF
+```
 
 | # | Layanan | Teknologi | Peran | Port Lokal |
 |---|---|---|---|---|
@@ -53,17 +112,47 @@ Didefinisikan di `docker-compose.yml` dengan profil `core`, `streaming`, `batch`
 
 ---
 
+## Galeri Tampilan
+
+### Analitik Klasifikasi Wilayah, Distribusi & Tren Tahunan
+Rekonsiliasi 10 kategori wilayah (`11.404` kejadian, 100% cocok), distribusi band magnitudo dan kedalaman, serta grafik garis tren tahunan dengan penanda garis putus-putus `Saat ini` untuk periode parsial 2026:
+
+![Klasifikasi Wilayah, Distribusi Magnitudo/Kedalaman, dan Grafik Garis Tren](docs/screenshots/dashboard-analytics-trends.png)
+
+### Detail Kejadian, Lokalisasi PUEBI & Riwayat Revisi
+Klik kejadian pada peta atau daftar langsung memusatkan episenter asli dan membuka laci detail berformat tanggal Indonesia, koordinat `LU/LS, BT/BB`, terjemahan lokasi PUEBI, serta riwayat revisi sumber:
+
+![Detail Kejadian dan Sorotan Titik Episenter](docs/screenshots/dashboard-detail-drawer.png)
+
+### Isolasi Mode Replay & Observabilitas Operasional
+Namespace `replay` menampilkan banner eksplisit `SIMULASI: bukan data produksi` dan data uji terpisah (`994` kejadian unik) tanpa mencemari produksi (`11.404`). Pemantauan operasional dipisahkan di Grafana (`magnitara-ops-v1`):
+
+![Mode Simulasi Replay Terisolasi](docs/screenshots/dashboard-replay-isolation.png)
+
+![Dashboard Operasional Grafana](docs/screenshots/grafana-ops.png)
+
+### Responsif Mobile (`390px`)
+Navigasi bawah 4 tab (`Monitoring`, `Wilayah`, `Tren`, `Tentang`) tanpa menu hamburger dan `0` overflow horizontal:
+
+<p align="center">
+  <img src="docs/screenshots/dashboard-mobile.png" alt="Tampilan Mobile Magnitara dengan 4 Tab Navigasi Bawah" width="320" />
+</p>
+
+---
+
 ## Struktur Direktori
 
 ```text
 .
+├── .github/workflows/       # CI GitHub Actions (Python unit test, Rust test+clippy, build dashboard)
 ├── config/                  # Aturan pemetaan 34 provinsi GADM v4.1 -> 7 kelompok pulau
 ├── data/
-│   ├── manifests/           # Manifest & checksum SHA-256 dataset beku (dilacak Git)
+│   ├── manifests/           # Manifest & checksum SHA-256 dataset beku + hasil benchmark Tahap 5
 │   ├── curated/             # Hasil audit klasifikasi (JSONL mentah diabaikan Git)
 │   ├── raw/                 # Tempat menyimpan arsip unduhan USGS & GADM (diabaikan Git)
 │   └── reference/           # GeoPackage referensi wilayah hasil potong bbox (diabaikan Git)
 ├── db/migrations/           # Skema PostGIS produksi (public) dan isolasi replay
+├── docs/screenshots/        # Tangkapan layar verifikasi dashboard & Grafana
 ├── observability/           # Konfigurasi Prometheus dan provisioning dashboard Grafana
 ├── pipeline/                # Skrip Python modular (tanpa Jupyter Notebook)
 │   ├── common/              # Kontrak 12 kolom, normalisasi, hash payload, klasifikasi band
@@ -199,3 +288,14 @@ Seluruh pengujian dan benchmark dijalankan secara lokal pada tumpukan 11 contain
   --replay-rate 10.0 \
   --output data/manifests/stage5_benchmark_v1.json
 ```
+
+---
+
+## Alur Demo Portofolio (5 Menit)
+
+Setelah menjalankan `docker compose --profile full up -d`:
+
+1. **Monitoring & Peta Nusantara (`http://127.0.0.1:3000/`):** pilih periode `2016-2026`, arahkan kursor atau klik lingkaran cluster untuk membuka pratinjau ringkasan cluster, lalu klik `Detail terkuat` untuk melihat pembongkaran cluster ke titik episenter asli beserta laci detail dan riwayat revisi.
+2. **Rekonsiliasi Wilayah & Tren Parsial:** klik salah satu baris pulau di tabel *Klasifikasi & Peringkat Wilayah* (misalnya `Papua`), perhatikan peta, 4 kartu ringkas, distribusi magnitudo/kedalaman, dan grafik garis tren ikut tersaring konsisten dengan URL tersinkron.
+3. **Isolasi Namespace Replay (`http://127.0.0.1:3000/?mode=replay&preset=all&start=2016-01-01T00:00:00.000Z&end=2026-12-31T23:59:59.000Z`):** tunjukkan banner `SIMULASI: bukan data produksi` yang membaca skema `replay.*` terpisah dari angka produksi `11.404`.
+4. **Observabilitas & Orkestrasi Operasional:** buka Grafana (`http://127.0.0.1:3001/`, akun `admin` / `magnitara_ops`) untuk metrik `Feed Age`, `Collector Poll Duration`, dan `API Request Rate`, lalu tunjukkan target scrape di Prometheus (`http://127.0.0.1:9090/targets`), klaster Spark (`http://127.0.0.1:8081/`), dan DAG Airflow (`http://127.0.0.1:8088/`).
