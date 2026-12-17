@@ -249,7 +249,7 @@ export const TrendsPanel: React.FC<TrendsPanelProps> = ({
                       y1={y}
                       x2={vbWidth - padRight}
                       y2={y}
-                      stroke="#D5DEE0"
+                      stroke="#E2D9CE"
                       strokeWidth="1"
                       strokeDasharray={frac === 0 ? undefined : "3 3"}
                     />
@@ -258,7 +258,7 @@ export const TrendsPanel: React.FC<TrendsPanelProps> = ({
                       y={y + 4}
                       textAnchor="end"
                       fontSize="12.5"
-                      fill="#52646D"
+                      fill="#5F5044"
                     >
                       {fmtInt(val)}
                     </text>
@@ -283,7 +283,7 @@ export const TrendsPanel: React.FC<TrendsPanelProps> = ({
               {fullPoints.length > 1 && (
                 <polyline
                   fill="none"
-                  stroke="#0F6670"
+                  stroke="#7A4B2A"
                   strokeWidth="2.4"
                   strokeLinejoin="round"
                   strokeLinecap="round"
@@ -340,7 +340,7 @@ export const TrendsPanel: React.FC<TrendsPanelProps> = ({
                           y1={padTop}
                           x2={pt.x}
                           y2={padTop + plotHeight}
-                          stroke="#6B7D86"
+                          stroke="#7D6B5D"
                           strokeWidth="1"
                           strokeDasharray="2 2"
                         />
@@ -348,7 +348,7 @@ export const TrendsPanel: React.FC<TrendsPanelProps> = ({
                           cx={pt.x}
                           cy={pt.y}
                           r={pointRadius + 4.5}
-                          fill={pt.is_partial ? "rgba(107, 69, 0, 0.18)" : "rgba(15, 102, 112, 0.18)"}
+                          fill={pt.is_partial ? "rgba(107, 69, 0, 0.18)" : "rgba(122, 75, 42, 0.18)"}
                         />
                       </>
                     )}
@@ -357,7 +357,7 @@ export const TrendsPanel: React.FC<TrendsPanelProps> = ({
                       cx={pt.x}
                       cy={pt.y}
                       r={pointRadius}
-                      fill={pt.is_partial ? "#FFF1CC" : "#0F6670"}
+                      fill={pt.is_partial ? "#FFF1CC" : "#7A4B2A"}
                       stroke={pt.is_partial ? "#6B4500" : "#FFFFFF"}
                       strokeWidth={pt.is_partial ? 2 : 1.5}
                     />
@@ -371,7 +371,7 @@ export const TrendsPanel: React.FC<TrendsPanelProps> = ({
                         textAnchor="middle"
                         fontSize="12"
                         fontWeight="600"
-                        fill="#14222B"
+                        fill="#261C15"
                         stroke="#FFFFFF"
                         strokeWidth="3"
                         paintOrder="stroke"
@@ -392,7 +392,7 @@ export const TrendsPanel: React.FC<TrendsPanelProps> = ({
                               : "middle"
                         }
                         fontSize="12.5"
-                        fill={pt.is_partial ? "#6B4500" : "#52646D"}
+                        fill={pt.is_partial ? "#6B4500" : "#5F5044"}
                         fontWeight={pt.is_partial ? "700" : "400"}
                       >
                         {pt.is_partial ? `${fmtPeriod(pt.period, true)}*` : fmtPeriod(pt.period, true)}

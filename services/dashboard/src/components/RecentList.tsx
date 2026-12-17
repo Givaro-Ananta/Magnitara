@@ -19,9 +19,9 @@ function magColor(band: string): { bg: string; fg: string } {
     case "6.0-<7.0":
       return { bg: "#C8432F", fg: "#FFFFFF" };
     case "5.0-<6.0":
-      return { bg: "#E8833A", fg: "#14222B" };
+      return { bg: "#E8833A", fg: "#261C15" };
     default:
-      return { bg: "#F2C14E", fg: "#14222B" };
+      return { bg: "#F2C14E", fg: "#261C15" };
   }
 }
 
