@@ -74,7 +74,7 @@ def parse_docker_limit_mib(raw: str) -> float:
 
 
 def benchmark_api_queries(api_base: str, iterations: int = 30) -> dict[str, Any]:
-    full_qs = "dataset=production&start=2016-01-01T00:00:00Z&end=2026-12-15T16:17:11.230Z"
+    full_qs = "dataset=production&start=2006-01-01T00:00:00Z&end=2026-12-15T16:17:11.230Z"
     endpoints = [
         ("health", "/health"),
         ("feed_status", "/api/v1/feed-status"),
@@ -217,7 +217,7 @@ def benchmark_replay_ingest(
         conn.close()
 
     # Load first archived record to verify deterministic out-of-order revision handling.
-    archive_path = ROOT / "data/curated/usgs_2016_2026_normalized.jsonl"
+    archive_path = ROOT / "data/curated/usgs_2006_2026_normalized.jsonl"
     with open(archive_path, "r", encoding="utf-8") as f:
         first_rec = json.loads(f.readline())
     rev_event_id = first_rec["source_event_id"]
@@ -233,7 +233,7 @@ def benchmark_replay_ingest(
                 while True:
                     url = (
                         f"{api_base.rstrip('/')}/api/v1/events"
-                        f"?dataset=replay&start=2016-01-01T00:00:00Z&end=2026-12-31T23:59:59Z"
+                        f"?dataset=replay&start=2006-01-01T00:00:00Z&end=2026-12-31T23:59:59Z"
                         f"&format=list&page={page}&per_page=200"
                     )
                     status, body, _ = http_get_json(url, timeout=10.0)
@@ -263,7 +263,7 @@ def benchmark_replay_ingest(
         "python3",
         "services/collector/replay_producer.py",
         "--input",
-        "/opt/magnitara/data/curated/usgs_2016_2026_normalized.jsonl",
+        "/opt/magnitara/data/curated/usgs_2006_2026_normalized.jsonl",
         "--kafka",
         "kafka:9092",
         "--topic",

@@ -1,6 +1,4 @@
 import {
-  ClusterProfileKey,
-  ClustersResponse,
   DistributionsResponse,
   EventDetailResponse,
   EventsGeoJsonResponse,
@@ -91,17 +89,6 @@ export function fetchGrid(filters: FilterState, step: 2 | 4, signal?: AbortSigna
   const p = buildSharedParams(filters);
   p.set("step", String(step));
   return fetchJson<GridResponse>(`${API_BASE}/analytics/grid?${p.toString()}`, signal);
-}
-
-export function fetchClusters(
-  filters: FilterState,
-  profile: ClusterProfileKey,
-  signal?: AbortSignal
-): Promise<ClustersResponse> {
-  const p = buildSharedParams(filters);
-  p.set("profile", profile);
-  p.set("limit", "100");
-  return fetchJson<ClustersResponse>(`${API_BASE}/analytics/clusters?${p.toString()}`, signal);
 }
 
 export function fetchEventsList(

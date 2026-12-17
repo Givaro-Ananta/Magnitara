@@ -3,6 +3,7 @@ data/raw/gadm/*.zip
 data/raw/gadm/*.gpkg
 data/raw/gadm/*.json
 data/raw/usgs/*.geojson
+data/raw/usgs/partitions/
 
 # Curated/generated binary artifacts (manifests stay tracked)
 data/curated/*.jsonl

@@ -310,7 +310,7 @@ def classify_dataset(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Classify normalized USGS events against GADM v4.1 Nusantara")
-    parser.add_argument("--input", type=Path, default=ROOT / "data/curated/usgs_2016_2026_normalized.jsonl")
+    parser.add_argument("--input", type=Path, default=ROOT / "data/curated/usgs_2006_2026_normalized.jsonl")
     parser.add_argument("--reference", type=Path, default=ROOT / "data/reference/gadm41_nusantara_v1.gpkg")
     parser.add_argument("--rules", type=Path, default=ROOT / "config/region_mapping_v1.json")
     parser.add_argument("--out-classified", type=Path, default=ROOT / "data/curated/events_classified_v1.jsonl")

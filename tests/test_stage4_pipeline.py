@@ -202,7 +202,7 @@ class TestReplayAndStreamingIsolation(unittest.TestCase):
     def test_replay_producer_blocks_production_topic(self) -> None:
         with self.assertRaises(ValueError):
             run_replay(
-                ROOT / "data/curated/usgs_2016_2026_normalized.jsonl",
+                ROOT / "data/curated/usgs_2006_2026_normalized.jsonl",
                 topic="magnitara.events.live",
                 bootstrap_servers="localhost:9092",
                 rate_eps=10.0,

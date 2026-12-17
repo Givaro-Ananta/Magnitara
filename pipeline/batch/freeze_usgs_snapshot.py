@@ -39,7 +39,7 @@ def freeze_usgs_snapshot(
     out_quarantine: Path,
     out_manifest: Path,
     *,
-    snapshot_version: str = "usgs-2016-2026-v1",
+    snapshot_version: str = "usgs-2006-2026-v2",
     force: bool = False,
 ) -> dict[str, Any]:
     if out_manifest.exists() and not force:
@@ -188,12 +188,12 @@ def freeze_usgs_snapshot(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Freeze raw USGS GeoJSON snapshot")
-    parser.add_argument("--raw", type=Path, default=ROOT / "data/raw/usgs/usgs_2016_2026.geojson")
+    parser.add_argument("--raw", type=Path, default=ROOT / "data/raw/usgs/usgs_2006_2026.geojson")
     parser.add_argument("--rules", type=Path, default=ROOT / "config/region_mapping_v1.json")
-    parser.add_argument("--out-normalized", type=Path, default=ROOT / "data/curated/usgs_2016_2026_normalized.jsonl")
-    parser.add_argument("--out-quarantine", type=Path, default=ROOT / "data/curated/usgs_2016_2026_quarantine.jsonl")
+    parser.add_argument("--out-normalized", type=Path, default=ROOT / "data/curated/usgs_2006_2026_normalized.jsonl")
+    parser.add_argument("--out-quarantine", type=Path, default=ROOT / "data/curated/usgs_2006_2026_quarantine.jsonl")
     parser.add_argument("--out-manifest", type=Path, default=ROOT / "data/manifests/usgs_snapshot_v1.json")
-    parser.add_argument("--version", default="usgs-2016-2026-v1")
+    parser.add_argument("--version", default="usgs-2006-2026-v2")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
 

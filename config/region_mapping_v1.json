@@ -12,7 +12,7 @@
     "source": "usgs_fdsn",
     "min_magnitude": 4.5,
     "event_type": "earthquake",
-    "snapshot_start_utc": "2016-01-01T00:00:00.000Z",
+    "snapshot_start_utc": "2006-01-01T00:00:00.000Z",
     "snapshot_cutoff_utc": "2026-12-15T16:17:11.230Z",
     "partial_year": 2026
   },

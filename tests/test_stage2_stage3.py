@@ -187,7 +187,7 @@ class TestContractAndNormalization(unittest.TestCase):
             manifest.write_text("{}", encoding="utf-8")
             with self.assertRaises(FileExistsError):
                 freeze_usgs_snapshot(
-                    ROOT / "data/raw/usgs/usgs_2016_2026.geojson",
+                    ROOT / "data/raw/usgs/usgs_2006_2026.geojson",
                     RULES_PATH,
                     t / "norm.jsonl",
                     t / "quar.jsonl",
@@ -331,7 +331,7 @@ class TestSpatialReferenceAndClassification(unittest.TestCase):
         audit = json.loads(CLASSIFICATION_AUDIT.read_text(encoding="utf-8"))
 
         expected_total = usgs_manifest["audit"]["normalized_valid"]
-        self.assertEqual(expected_total, 11404)
+        self.assertEqual(expected_total, 22164)
         self.assertEqual(audit["total_events"], expected_total)
         self.assertTrue(audit["conservation_check"]["exact_match"])
         self.assertEqual(audit["conservation_check"]["sum_all_region_groups"], expected_total)

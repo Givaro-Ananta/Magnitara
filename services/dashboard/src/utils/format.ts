@@ -14,7 +14,7 @@ export function fmtCoords(lat: number, lon: number, decimals: 2 | 4 = 2): string
 }
 
 export const SNAPSHOT_CUTOFF_ISO = "2026-12-15T16:17:11.230Z";
-export const ARCHIVE_START_ISO = "2016-01-01T00:00:00.000Z";
+export const ARCHIVE_START_ISO = "2006-01-01T00:00:00.000Z";
 
 export function fmtInt(n: number | null | undefined): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return "Tidak tersedia";
