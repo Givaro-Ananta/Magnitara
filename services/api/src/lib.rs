@@ -9,6 +9,7 @@ use laravel::prelude::*;
 fn api_routes(route: &mut Router) {
     route.prefix("/v1").group(|v1| {
         v1.get("/events", handlers::list_events);
+        v1.get("/events/export", handlers::export_events);
         v1.get("/events/{source}/{source_event_id}", handlers::show_event);
         v1.get("/analytics/summary", handlers::analytics_summary);
         v1.get("/analytics/regions", handlers::analytics_regions);

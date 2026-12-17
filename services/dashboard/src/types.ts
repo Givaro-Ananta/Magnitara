@@ -210,12 +210,28 @@ export interface TrendsResponse {
   }>;
 }
 
+export interface GridDensityMetrics {
+  step_deg: 2 | 4;
+  total_grid_cells: number;
+  occupied_cells: number;
+  empty_cells: number;
+  occupancy_pct: number;
+  sparsity_pct: number;
+  total_events: number;
+  mean_events_per_occupied_cell: number;
+  median_events_per_occupied_cell: number;
+  p90_events_per_occupied_cell: number;
+  max_events_in_cell: number;
+}
+
 export interface GridResponse {
   dataset: string;
   step_deg: number;
   total_grid_cells: number;
   occupied_cells: number;
   total_events: number;
+  metrics?: GridDensityMetrics;
+  comparison?: GridDensityMetrics[];
   cells: Array<{
     ix: number;
     iy: number;

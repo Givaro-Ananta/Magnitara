@@ -425,6 +425,7 @@ export const App: React.FC = () => {
 
           <div className="grid-12">
             <EventsTable
+              filters={filters}
               data={eventsState.data}
               loading={eventsState.loading}
               error={eventsState.error}

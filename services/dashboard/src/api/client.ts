@@ -109,6 +109,12 @@ export function fetchEventsGeoJson(filters: FilterState, signal?: AbortSignal): 
   return fetchJson<EventsGeoJsonResponse>(`${API_BASE}/events?${p.toString()}`, signal);
 }
 
+export function buildExportUrl(filters: FilterState, format: "csv" | "geojson"): string {
+  const p = buildSharedParams(filters);
+  p.set("format", format);
+  return `${API_BASE}/events/export?${p.toString()}`;
+}
+
 export function fetchEventDetail(
   source: string,
   eventId: string,
