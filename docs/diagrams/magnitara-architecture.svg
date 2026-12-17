@@ -87,7 +87,7 @@
     <line x1="19" y1="40" x2="33" y2="40" class="icon-stroke"/>
   </g>
   <text x="126" y="404" text-anchor="middle" class="lbl-strong">Arsip USGS FDSN</text>
-  <text x="126" y="421" text-anchor="middle" class="lbl-muted">2016-2026 (11.404)</text>
+  <text x="126" y="421" text-anchor="middle" class="lbl-muted">2006-2026 (22.164)</text>
 
   <!-- 1C: GADM v4.1 Polygons -->
   <g transform="translate(98, 466)">

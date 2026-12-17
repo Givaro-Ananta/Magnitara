@@ -1,14 +1,14 @@
 {
-  "snapshot_version": "usgs-2016-2026-v1",
+  "snapshot_version": "usgs-2006-2026-v2",
   "rules_version": "region-rules-v1",
-  "frozen_at_utc": "2026-12-16T13:47:21.926Z",
+  "frozen_at_utc": "2026-12-17T14:24:02.404Z",
   "raw_file": {
-    "path": "data/raw/usgs/usgs_2016_2026.geojson",
-    "bytes": 8124578,
-    "sha256": "468b4b34b5343b54933e5f8242ae0676fc55c7a7852919a5edd022f034f3a898",
+    "path": "data/raw/usgs/usgs_2006_2026.geojson",
+    "bytes": 17369181,
+    "sha256": "82cd0c1a4eee8376439be95e9494be3c95947aff663cab21bca2dca5f652db20",
     "source_api": "2.9.0",
     "source_status": 200,
-    "source_url_query": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=2016-01-01T00:00:00&endtime=2026-12-15T16:17:11.230&minlatitude=-12&maxlatitude=8&minlongitude=94&maxlongitude=142&minmagnitude=4.5&eventtype=earthquake&orderby=time-asc",
+    "source_url_query": "https://earthquake.usgs.gov/fdsnws/event/1/query?partitioned=yearly&starttime=2006-01-01T00:00:00&endtime=2026-12-15T16:17:11.230&minlatitude=-12&maxlatitude=8&minlongitude=94&maxlongitude=142&minmagnitude=4.5&eventtype=earthquake&orderby=time-asc",
     "source_generated_epoch_ms": 1797423407000,
     "source_generated_utc": "2026-12-16T12:16:47.000Z"
   },
@@ -16,7 +16,7 @@
     "source": "usgs_fdsn",
     "min_magnitude": 4.5,
     "event_type": "earthquake",
-    "snapshot_start_utc": "2016-01-01T00:00:00.000Z",
+    "snapshot_start_utc": "2006-01-01T00:00:00.000Z",
     "snapshot_cutoff_utc": "2026-12-15T16:17:11.230Z",
     "partial_year": 2026,
     "bbox": {
@@ -27,20 +27,20 @@
     }
   },
   "outputs": {
-    "normalized_jsonl": "data/curated/usgs_2016_2026_normalized.jsonl",
-    "normalized_sha256": "c6da85843c0e5cd0507e4f9407624e7f7192c466b5bc62c36abd557540f1e2f3",
-    "quarantine_jsonl": "data/curated/usgs_2016_2026_quarantine.jsonl",
+    "normalized_jsonl": "data/curated/usgs_2006_2026_normalized.jsonl",
+    "normalized_sha256": "931677b82b2220463c78f4e9213ac52a1bb4538464213137a00ac19cd28c7d43",
+    "quarantine_jsonl": "data/curated/usgs_2006_2026_quarantine.jsonl",
     "quarantine_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   "audit": {
-    "source_metadata_count": 11404,
-    "features_count": 11404,
-    "normalized_valid": 11404,
+    "source_metadata_count": 22164,
+    "features_count": 22164,
+    "normalized_valid": 22164,
     "quarantined": 0,
-    "unique_event_ids": 11404,
+    "unique_event_ids": 22164,
     "duplicate_event_ids": 0,
     "duplicate_versions_dropped": 0,
-    "filter_eligible_count": 11404,
+    "filter_eligible_count": 22164,
     "depth_extreme_count": 0,
     "contract_null_counts": {
       "source": 0,
@@ -56,19 +56,29 @@
       "source_url": 0,
       "mode": 0
     },
-    "event_time_min_utc": "2016-01-01T23:07:53.810Z",
+    "event_time_min_utc": "2006-01-01T08:47:13.350Z",
     "event_time_max_utc": "2026-12-15T14:05:26.654Z",
     "magnitude_stats": {
       "min": 4.5,
       "median": 4.7,
-      "max": 7.8
+      "max": 8.4
     },
     "depth_km_stats": {
-      "min": 2.716,
-      "median": 35.5045,
+      "min": 0.3,
+      "median": 36.215,
       "max": 673.06
     },
     "yearly_counts": {
+      "2006": 1382,
+      "2007": 1469,
+      "2008": 1029,
+      "2009": 1331,
+      "2010": 948,
+      "2011": 865,
+      "2012": 961,
+      "2013": 862,
+      "2014": 981,
+      "2015": 932,
       "2016": 766,
       "2017": 845,
       "2018": 1040,
@@ -87,25 +97,28 @@
       "cutoff_utc": "2026-12-15T16:17:11.230Z"
     },
     "magnitude_bands": {
-      "4.5-<5.0": 8763,
-      "5.0-<6.0": 2440,
-      "6.0-<7.0": 178,
-      ">=7.0": 23
+      "5.0-<6.0": 5058,
+      "4.5-<5.0": 16680,
+      "6.0-<7.0": 375,
+      ">=7.0": 51
     },
     "depth_bands": {
-      "dangkal": 8101,
-      "menengah": 2946,
-      "dalam": 357
+      "dangkal": 15781,
+      "menengah": 5601,
+      "dalam": 782
     },
     "magnitude_types": {
-      "mb": 9790,
-      "mww": 1596,
-      "mwb": 10,
-      "mwc": 3,
-      "mwr": 5
+      "mwb": 229,
+      "mwc": 1325,
+      "mb": 18811,
+      "ms": 1,
+      "mww": 1785,
+      "mwr": 12,
+      "Mb": 1
     },
     "review_statuses": {
-      "reviewed": 11404
+      "reviewed": 22163,
+      "REVIEWED": 1
     }
   }
 }

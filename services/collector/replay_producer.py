@@ -129,7 +129,7 @@ def run_replay(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Magnitara Isolated Replay Producer")
-    parser.add_argument("--input", type=Path, default=ROOT / "data/curated/usgs_2016_2026_normalized.jsonl")
+    parser.add_argument("--input", type=Path, default=ROOT / "data/curated/usgs_2006_2026_normalized.jsonl")
     parser.add_argument("--kafka", default=os.environ.get("KAFKA_BOOTSTRAP_SERVERS", "kafka:9092"))
     parser.add_argument("--topic", default=os.environ.get("KAFKA_REPLAY_TOPIC", "magnitara.events.replay"))
     parser.add_argument("--rate", type=float, default=10.0, help="Events per second (default 10)")

@@ -85,7 +85,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({ filters, onChange, onReset
       : filters.preset === "1y"
       ? "1 tahun"
       : filters.preset === "all"
-      ? "2016 hingga 2026"
+      ? "2006 hingga 2026"
       : `${fmtDateUtc(filters.start)} s.d. ${fmtDateUtc(filters.end)}`,
     filters.regions.length > 0 ? `${filters.regions.length} wilayah` : "Semua wilayah",
     filters.magBands.length > 0 ? `${filters.magBands.length} band M` : null,
@@ -104,7 +104,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({ filters, onChange, onReset
               [
                 { value: "30d", label: "30 hari" },
                 { value: "1y", label: "1 tahun" },
-                { value: "all", label: "2016-2026" },
+                { value: "all", label: "2006-2026" },
               ] as const
             ).map((opt) => (
               <button
@@ -129,7 +129,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({ filters, onChange, onReset
             type="date"
             className="date-input"
             value={isoToDateInput(filters.start)}
-            min="2016-01-01"
+            min="2006-01-01"
             max="2026-12-31"
             onChange={(e) =>
               onChange({
@@ -151,7 +151,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({ filters, onChange, onReset
             type="date"
             className="date-input"
             value={isoToDateInput(filters.end)}
-            min="2016-01-01"
+            min="2006-01-01"
             max="2026-12-31"
             onChange={(e) =>
               onChange({

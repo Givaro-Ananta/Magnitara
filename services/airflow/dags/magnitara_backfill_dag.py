@@ -16,7 +16,7 @@ DEFAULT_ARGS = {
 
 with DAG(
     dag_id="magnitara_batch_archive_pipeline",
-    description="Backfill & reconciliation pipeline for Magnitara USGS 2016-2026 catalog",
+    description="Backfill & reconciliation pipeline for Magnitara USGS 2006-2026 catalog",
     default_args=DEFAULT_ARGS,
     start_date=datetime(2026, 1, 1),
     schedule=None,  # manual / triggered backfill & reconciliation
