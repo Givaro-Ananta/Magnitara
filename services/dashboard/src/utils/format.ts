@@ -31,6 +31,12 @@ export function fmtDepth(n: number | null | undefined): string {
   return `${dec1Fmt.format(n)} km`;
 }
 
+export function fmtDistanceKm(n: number | null | undefined): string {
+  if (n === null || n === undefined || !Number.isFinite(n)) return "Tidak tersedia";
+  if (n > 0 && n < 0.1) return "< 0,1 km";
+  return `${dec1Fmt.format(n)} km`;
+}
+
 export function fmtPct(n: number | null | undefined): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return "Tidak tersedia";
   return `${dec2Fmt.format(n)}%`;

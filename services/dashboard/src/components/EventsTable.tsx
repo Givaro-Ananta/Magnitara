@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import { EventItem, EventsListResponse } from "../types";
-import { fmtDepth, fmtInt, fmtMag, fmtPlaceId, fmtRegionNameId, fmtUtc } from "../utils/format";
+import { fmtDepth, fmtDistanceKm, fmtInt, fmtMag, fmtPlaceId, fmtRegionNameId, fmtUtc } from "../utils/format";
 
 export interface EventsTableProps {
   data: EventsListResponse | null;
@@ -13,6 +13,16 @@ export interface EventsTableProps {
   onResetFilter: () => void;
 }
 
+function formatNearestCell(ev: EventItem): string {
+  if (ev.region_group !== "Lepas pantai") {
+    return ev.region_group === "Negara tetangga" ? "Negara tetangga" : "Di darat";
+  }
+  if (!ev.nearest_island_group || ev.nearest_island_distance_km === null) {
+    return "Tidak tersedia";
+  }
+  return `${ev.nearest_island_group} (${fmtDistanceKm(ev.nearest_island_distance_km)})`;
+}
+
 export const EventsTable: React.FC<EventsTableProps> = ({
   data,
   loading,
@@ -23,6 +33,7 @@ export const EventsTable: React.FC<EventsTableProps> = ({
   onRetry,
   onResetFilter,
 }) => {
+  const [showNearestCol, setShowNearestCol] = useState(false);
   const items = data?.items || [];
   const total = data?.total ?? 0;
   const page = data?.page ?? 1;
@@ -38,7 +49,17 @@ export const EventsTable: React.FC<EventsTableProps> = ({
             Klik baris untuk membuka detail lengkap dan menyorot marker pada peta.
           </span>
         </div>
-        {data && <span className="panel-sub">Total: {fmtInt(total)} kejadian</span>}
+        <div className="btn-group" style={{ alignItems: "center" }}>
+          <button
+            type="button"
+            className={`btn btn-chip${showNearestCol ? " is-selected" : ""}`}
+            aria-pressed={showNearestCol}
+            onClick={() => setShowNearestCol((prev) => !prev)}
+          >
+            Kolom pulau terdekat
+          </button>
+          {data && <span className="panel-sub">Total: {fmtInt(total)} kejadian</span>}
+        </div>
       </div>
 
       {error ? (
@@ -72,6 +93,7 @@ export const EventsTable: React.FC<EventsTableProps> = ({
                   <th className="num">Magnitudo</th>
                   <th className="num">Kedalaman</th>
                   <th>Kategori wilayah</th>
+                  {showNearestCol && <th>Pulau terdekat (laut)</th>}
                   <th>Lokasi Kejadian</th>
                 </tr>
               </thead>
@@ -112,6 +134,11 @@ export const EventsTable: React.FC<EventsTableProps> = ({
                         ? ` (${fmtRegionNameId(ev.region_name)})`
                         : ""}
                     </td>
+                    {showNearestCol && (
+                      <td style={{ color: ev.region_group === "Lepas pantai" ? "var(--ink)" : "var(--muted)" }}>
+                        {formatNearestCell(ev)}
+                      </td>
+                    )}
                     <td>{fmtPlaceId(ev.place)}</td>
                   </tr>
                 ))}
@@ -139,6 +166,11 @@ export const EventsTable: React.FC<EventsTableProps> = ({
                 <div style={{ fontSize: "0.875rem", color: "var(--muted)" }}>
                   {fmtUtc(ev.event_time_utc)} | {fmtDepth(ev.depth_km)}
                 </div>
+                {showNearestCol && ev.region_group === "Lepas pantai" && (
+                  <div style={{ fontSize: "0.875rem", color: "var(--primary)", fontWeight: 500 }}>
+                    Pulau terdekat (laut): {formatNearestCell(ev)}
+                  </div>
+                )}
               </button>
             ))}
           </div>

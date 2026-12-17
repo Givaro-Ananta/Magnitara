@@ -78,6 +78,24 @@ pub struct GridQuery {
     pub step: Option<i32>,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct NearestIslandsQuery {
+    #[serde(flatten)]
+    pub filter: SharedFilterParams,
+    pub max_distance_km: Option<f64>,
+    pub unbounded: Option<bool>,
+}
+
+pub fn resolve_threshold_km(max_distance_km: Option<f64>, unbounded: Option<bool>) -> Option<f64> {
+    if unbounded == Some(true) {
+        return None;
+    }
+    match max_distance_km {
+        Some(v) if v.is_finite() && v > 0.0 => Some(v.clamp(1.0, 5000.0)),
+        _ => Some(100.0),
+    }
+}
+
 #[derive(Debug, Serialize)]
 pub struct EventItem {
     pub source: String,
@@ -99,6 +117,9 @@ pub struct EventItem {
     pub region_code: String,
     pub region_name: Option<String>,
     pub country_iso: Option<String>,
+    pub nearest_island_group: Option<String>,
+    pub nearest_island_name: Option<String>,
+    pub nearest_island_distance_km: Option<f64>,
     pub revision_count: i32,
     pub place: Option<String>,
     pub review_status: Option<String>,
@@ -157,6 +178,9 @@ struct GeoJsonProps {
     is_depth_extreme: bool,
     region_group: String,
     region_name: Option<String>,
+    nearest_island_group: Option<String>,
+    nearest_island_name: Option<String>,
+    nearest_island_distance_km: Option<f64>,
     place: Option<String>,
 }
 
@@ -193,7 +217,9 @@ pub async fn list_events(AxumQuery(q): AxumQuery<EventsQuery>) -> laravel::Resul
             "SELECT source, source_event_id, \
                     to_char(event_time_utc AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS event_time_utc, \
                     lat, lon, depth_km, magnitude, magnitude_type, mag_band, depth_band, \
-                    is_depth_extreme, region_group, region_name, source_attributes->>'place' AS place \
+                    is_depth_extreme, region_group, region_name, \
+                    nearest_island_group, nearest_island_name, nearest_island_distance_km, \
+                    source_attributes->>'place' AS place \
              FROM {table} \
              WHERE {} \
              ORDER BY event_time_utc DESC \
@@ -230,6 +256,9 @@ pub async fn list_events(AxumQuery(q): AxumQuery<EventsQuery>) -> laravel::Resul
                     is_depth_extreme: r.try_get("is_depth_extreme")?,
                     region_group: r.try_get("region_group")?,
                     region_name: r.try_get("region_name")?,
+                    nearest_island_group: r.try_get("nearest_island_group")?,
+                    nearest_island_name: r.try_get("nearest_island_name")?,
+                    nearest_island_distance_km: r.try_get("nearest_island_distance_km")?,
                     place: r.try_get("place")?,
                 },
             });
@@ -268,7 +297,8 @@ pub async fn list_events(AxumQuery(q): AxumQuery<EventsQuery>) -> laravel::Resul
                 to_char(ingested_at_utc AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS ingested_at_utc, \
                 lat, lon, depth_km, magnitude, magnitude_type, source_url, mode, \
                 mag_band, depth_band, is_depth_extreme, region_group, region_code, region_name, \
-                country_iso, revision_count, \
+                country_iso, nearest_island_group, nearest_island_name, nearest_island_distance_km, \
+                revision_count, \
                 source_attributes->>'place' AS place, \
                 source_attributes->>'status' AS review_status \
          FROM {table} \
@@ -305,6 +335,9 @@ pub async fn list_events(AxumQuery(q): AxumQuery<EventsQuery>) -> laravel::Resul
                 region_code: r.try_get("region_code")?,
                 region_name: r.try_get("region_name")?,
                 country_iso: r.try_get("country_iso")?,
+                nearest_island_group: r.try_get("nearest_island_group")?,
+                nearest_island_name: r.try_get("nearest_island_name")?,
+                nearest_island_distance_km: r.try_get("nearest_island_distance_km")?,
                 revision_count: r.try_get("revision_count")?,
                 place: r.try_get("place")?,
                 review_status: r.try_get("review_status")?,
@@ -341,6 +374,7 @@ pub async fn show_event(
                 lat, lon, depth_km, magnitude, magnitude_type, source_url, mode, \
                 mag_band, depth_band, is_depth_extreme, is_active, filter_eligible, \
                 region_group, region_code, region_name, country_iso, \
+                nearest_island_group, nearest_island_name, nearest_island_distance_km, \
                 reference_version, rules_version, revision_count, \
                 source_attributes::text AS source_attributes_json \
          FROM {curr_table} \
@@ -423,6 +457,9 @@ pub async fn show_event(
                 "region_code": r.try_get::<String>("region_code")?,
                 "region_name": r.try_get::<Option<String>>("region_name")?,
                 "country_iso": r.try_get::<Option<String>>("country_iso")?,
+                "nearest_island_group": r.try_get::<Option<String>>("nearest_island_group")?,
+                "nearest_island_name": r.try_get::<Option<String>>("nearest_island_name")?,
+                "nearest_island_distance_km": r.try_get::<Option<f64>>("nearest_island_distance_km")?,
                 "reference_version": r.try_get::<String>("reference_version")?,
                 "rules_version": r.try_get::<String>("rules_version")?,
                 "revision_count": r.try_get::<i32>("revision_count")?,
@@ -845,5 +882,186 @@ pub async fn feed_status() -> laravel::Result<Json<Value>> {
             "is_stale": true,
             "disclaimer": "Belum ada polling live tercatat; menampilkan arsip historis. Mode live bukan pengukuran sensor instan."
         }))),
+    }
+}
+
+pub async fn analytics_nearest_islands(
+    AxumQuery(q): AxumQuery<NearestIslandsQuery>,
+) -> laravel::Result<Json<Value>> {
+    let t0 = Instant::now();
+    let built = q.filter.build();
+    let table = built.namespace.events_current_table();
+    let threshold_km = resolve_threshold_km(q.max_distance_km, q.unbounded);
+    let conn = db::default_connection()?;
+
+    let mut total_params = built.params.clone();
+    let within_expr = if let Some(km) = threshold_km {
+        total_params.push(SqlParam::Float(km));
+        format!(
+            "nearest_island_group IS NOT NULL AND nearest_island_distance_km IS NOT NULL AND nearest_island_distance_km <= ${}",
+            total_params.len()
+        )
+    } else {
+        "nearest_island_group IS NOT NULL AND nearest_island_distance_km IS NOT NULL".to_owned()
+    };
+
+    let totals_sql = format!(
+        "WITH filtered AS ( \
+            SELECT region_group, nearest_island_group, nearest_island_distance_km \
+            FROM {table} \
+            WHERE {} \
+         ) \
+         SELECT \
+            COUNT(*)::bigint AS total_filtered_events, \
+            COUNT(*) FILTER (WHERE region_group = 'Lepas pantai')::bigint AS total_offshore_events, \
+            COUNT(*) FILTER (WHERE region_group = 'Lepas pantai' AND {within_expr})::bigint AS within_threshold_count, \
+            MIN(nearest_island_distance_km) FILTER (WHERE region_group = 'Lepas pantai')::double precision AS offshore_min_km, \
+            percentile_cont(0.5) WITHIN GROUP (ORDER BY nearest_island_distance_km) \
+                FILTER (WHERE region_group = 'Lepas pantai')::double precision AS offshore_median_km, \
+            MAX(nearest_island_distance_km) FILTER (WHERE region_group = 'Lepas pantai')::double precision AS offshore_max_km \
+         FROM filtered",
+        built.where_sql
+    );
+
+    let tr = bind_params(conn.query(db::AssertSqlSafe(totals_sql)), &total_params)
+        .select_one()
+        .await?
+        .ok_or_else(|| laravel::Error::msg("empty nearest-islands aggregate result"))?;
+
+    let total_filtered_events: i64 = tr.try_get("total_filtered_events")?;
+    let total_offshore_events: i64 = tr.try_get("total_offshore_events")?;
+    let within_threshold_count: i64 = tr.try_get("within_threshold_count")?;
+    let beyond_threshold_count: i64 = (total_offshore_events - within_threshold_count).max(0);
+
+    let mut group_params = built.params.clone();
+    let group_thresh_clause = if let Some(km) = threshold_km {
+        group_params.push(SqlParam::Float(km));
+        format!("AND nearest_island_distance_km <= ${}", group_params.len())
+    } else {
+        String::new()
+    };
+
+    let groups_sql = format!(
+        "SELECT \
+            nearest_island_group, \
+            COUNT(*)::bigint AS cnt, \
+            MIN(nearest_island_distance_km)::double precision AS min_km, \
+            ROUND((percentile_cont(0.5) WITHIN GROUP (ORDER BY nearest_island_distance_km))::numeric, 2)::double precision AS median_km, \
+            MAX(nearest_island_distance_km)::double precision AS max_km, \
+            MAX(magnitude)::double precision AS max_mag \
+         FROM {table} \
+         WHERE {} \
+           AND region_group = 'Lepas pantai' \
+           AND nearest_island_group IS NOT NULL \
+           AND nearest_island_distance_km IS NOT NULL \
+           {group_thresh_clause} \
+         GROUP BY nearest_island_group",
+        built.where_sql
+    );
+
+    let group_rows = bind_params(conn.query(db::AssertSqlSafe(groups_sql)), &group_params)
+        .select()
+        .await?;
+
+    struct GroupStats {
+        count: i64,
+        min_km: Option<f64>,
+        median_km: Option<f64>,
+        max_km: Option<f64>,
+        max_mag: Option<f64>,
+    }
+
+    let mut by_island: BTreeMap<String, GroupStats> = BTreeMap::new();
+    for r in group_rows {
+        let island: String = r.try_get("nearest_island_group")?;
+        by_island.insert(
+            island,
+            GroupStats {
+                count: r.try_get("cnt")?,
+                min_km: r.try_get("min_km")?,
+                median_km: r.try_get("median_km")?,
+                max_km: r.try_get("max_km")?,
+                max_mag: r.try_get("max_mag")?,
+            },
+        );
+    }
+
+    let pct = |n: i64, denom: i64| -> f64 {
+        if denom > 0 {
+            ((n as f64) * 10000.0 / (denom as f64)).round() / 100.0
+        } else {
+            0.0
+        }
+    };
+
+    let mut ranked: Vec<(&str, GroupStats)> = IDN_MAINLAND_GROUPS
+        .iter()
+        .map(|&island| {
+            let st = by_island.remove(island).unwrap_or(GroupStats {
+                count: 0,
+                min_km: None,
+                median_km: None,
+                max_km: None,
+                max_mag: None,
+            });
+            (island, st)
+        })
+        .collect();
+    ranked.sort_by(|a, b| b.1.count.cmp(&a.1.count).then_with(|| a.0.cmp(b.0)));
+
+    let sum_grouped: i64 = ranked.iter().map(|(_, s)| s.count).sum();
+    let reconciled = sum_grouped == within_threshold_count
+        && (sum_grouped + beyond_threshold_count == total_offshore_events);
+
+    let groups_json: Vec<Value> = ranked
+        .into_iter()
+        .enumerate()
+        .map(|(idx, (island, s))| {
+            json!({
+                "rank": idx + 1,
+                "island_group": island,
+                "offshore_near_count": s.count,
+                "pct_of_offshore": pct(s.count, total_offshore_events),
+                "min_distance_km": s.min_km,
+                "median_distance_km": s.median_km,
+                "max_distance_km": s.max_km,
+                "max_magnitude": s.max_mag
+            })
+        })
+        .collect();
+
+    metrics::record_request("analytics_nearest_islands", 200, t0.elapsed().as_secs_f64());
+    Ok(Json(json!({
+        "dataset": built.namespace.as_str(),
+        "threshold_km": threshold_km,
+        "method": "ST_Distance WGS84 geography (GADM v4.1 Indonesia ADM_1)",
+        "total_filtered_events": total_filtered_events,
+        "total_offshore_events": total_offshore_events,
+        "within_threshold_count": within_threshold_count,
+        "within_threshold_pct_of_offshore": pct(within_threshold_count, total_offshore_events),
+        "beyond_threshold_count": beyond_threshold_count,
+        "beyond_threshold_pct_of_offshore": pct(beyond_threshold_count, total_offshore_events),
+        "offshore_min_distance_km": tr.try_get::<Option<f64>>("offshore_min_km")?,
+        "offshore_median_distance_km": tr.try_get::<Option<f64>>("offshore_median_km")?,
+        "offshore_max_distance_km": tr.try_get::<Option<f64>>("offshore_max_km")?,
+        "reconciled": reconciled,
+        "groups": groups_json,
+        "disclaimer": "Analisis kedekatan geodetik hanya berlaku untuk episenter Lepas pantai. Episenter laut tidak pernah diklasifikasikan ulang sebagai gempa daratan."
+    })))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::resolve_threshold_km;
+
+    #[test]
+    fn nearest_island_threshold_defaults_and_bounds() {
+        assert_eq!(resolve_threshold_km(None, None), Some(100.0));
+        assert_eq!(resolve_threshold_km(Some(50.0), None), Some(50.0));
+        assert_eq!(resolve_threshold_km(Some(200.0), Some(false)), Some(200.0));
+        assert_eq!(resolve_threshold_km(Some(100.0), Some(true)), None);
+        assert_eq!(resolve_threshold_km(Some(-10.0), None), Some(100.0));
+        assert_eq!(resolve_threshold_km(Some(f64::NAN), None), Some(100.0));
+        assert_eq!(resolve_threshold_km(Some(99999.0), None), Some(5000.0));
     }
 }
