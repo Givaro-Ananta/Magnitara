@@ -24,8 +24,8 @@ export const DistributionsPanel: React.FC<DistributionsPanelProps> = ({
   const [asTable, setAsTable] = useState(false);
 
   const total = data?.total_events ?? 0;
-  const maxMagCount = Math.max(...(data?.magnitude_bands.map((b) => b.count) || [1]), 1);
-  const maxDepthCount = Math.max(...(data?.depth_bands.map((b) => b.count) || [1]), 1);
+  const sharePct = (count: number) =>
+    total > 0 ? Math.min(100, Math.max(0, (count * 100) / total)) : 0;
 
   return (
     <section className="panel data-panel" aria-label="Distribusi magnitudo dan kedalaman">
@@ -84,7 +84,7 @@ export const DistributionsPanel: React.FC<DistributionsPanelProps> = ({
                       <tr key={row.band}>
                         <td>{magBandLabel(row.band)}</td>
                         <td className="num">{fmtInt(row.count)}</td>
-                        <td className="num">{fmtPct((row.count * 100) / total)}</td>
+                        <td className="num">{fmtPct(sharePct(row.count))}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -92,28 +92,31 @@ export const DistributionsPanel: React.FC<DistributionsPanelProps> = ({
               </div>
             ) : (
               <div className="bar-list">
-                {data.magnitude_bands.map((row) => (
-                  <div key={row.band} className="bar-row">
-                    <div className="bar-row-head">
-                      <span>{magBandLabel(row.band)}</span>
-                      <span>
-                        <strong>{fmtInt(row.count)}</strong> ({fmtPct((row.count * 100) / total)})
-                      </span>
+                {data.magnitude_bands.map((row) => {
+                  const pct = sharePct(row.count);
+                  return (
+                    <div key={row.band} className="bar-row">
+                      <div className="bar-row-head">
+                        <span>{magBandLabel(row.band)}</span>
+                        <span>
+                          <strong>{fmtInt(row.count)}</strong> ({fmtPct(pct)})
+                        </span>
+                      </div>
+                      <div className="bar-track" aria-hidden="true">
+                        {row.count > 0 && (
+                          <div
+                            className="bar-fill"
+                            style={{
+                              width: `${pct}%`,
+                              minWidth: "4px",
+                              background: MAG_COLORS[row.band] || "#7A4B2A",
+                            }}
+                          />
+                        )}
+                      </div>
                     </div>
-                    <div className="bar-track" aria-hidden="true">
-                      {row.count > 0 && (
-                        <div
-                          className="bar-fill"
-                          style={{
-                            width: `${(row.count * 100) / maxMagCount}%`,
-                            minWidth: "6px",
-                            background: MAG_COLORS[row.band] || "#7A4B2A",
-                          }}
-                        />
-                      )}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -136,7 +139,7 @@ export const DistributionsPanel: React.FC<DistributionsPanelProps> = ({
                       <tr key={row.band}>
                         <td>{depthBandLabel(row.band)}</td>
                         <td className="num">{fmtInt(row.count)}</td>
-                        <td className="num">{fmtPct((row.count * 100) / total)}</td>
+                        <td className="num">{fmtPct(sharePct(row.count))}</td>
                         <td className="num">{fmtInt(row.extreme_count)}</td>
                       </tr>
                     ))}
@@ -145,28 +148,31 @@ export const DistributionsPanel: React.FC<DistributionsPanelProps> = ({
               </div>
             ) : (
               <div className="bar-list">
-                {data.depth_bands.map((row) => (
-                  <div key={row.band} className="bar-row">
-                    <div className="bar-row-head">
-                      <span>{depthBandLabel(row.band)}</span>
-                      <span>
-                        <strong>{fmtInt(row.count)}</strong> ({fmtPct((row.count * 100) / total)})
-                      </span>
+                {data.depth_bands.map((row) => {
+                  const pct = sharePct(row.count);
+                  return (
+                    <div key={row.band} className="bar-row">
+                      <div className="bar-row-head">
+                        <span>{depthBandLabel(row.band)}</span>
+                        <span>
+                          <strong>{fmtInt(row.count)}</strong> ({fmtPct(pct)})
+                        </span>
+                      </div>
+                      <div className="bar-track" aria-hidden="true">
+                        {row.count > 0 && (
+                          <div
+                            className="bar-fill"
+                            style={{
+                              width: `${pct}%`,
+                              minWidth: "4px",
+                              background: "#7A4B2A",
+                            }}
+                          />
+                        )}
+                      </div>
                     </div>
-                    <div className="bar-track" aria-hidden="true">
-                      {row.count > 0 && (
-                        <div
-                          className="bar-fill"
-                          style={{
-                            width: `${(row.count * 100) / maxDepthCount}%`,
-                            minWidth: "6px",
-                            background: "#7A4B2A",
-                          }}
-                        />
-                      )}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
