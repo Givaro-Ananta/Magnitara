@@ -12,9 +12,15 @@ export const AboutSection: React.FC = () => {
       </p>
       <div className="panel-sub" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
         <span>
-          Geometri referensi beku: GADM v4.1 (EPSG:4326), 34 provinsi Indonesia (termasuk Papua
-          dan Papua Barat sesuai pembagian GADM v4.1) serta 11 negara tetangga yang beririsan
-          dengan kotak pencarian.
+          Lapisan peta publik (basemap &amp; choropleth wilayah): Natural Earth 1:10m (Public
+          Domain, Made with Natural Earth @ naturalearthdata.com), disajikan mandiri tanpa kunci
+          API pihak ketiga.
+        </span>
+        <span>
+          Geometri referensi klasifikasi backend: GADM v4.1 (EPSG:4326), 34 provinsi Indonesia
+          (termasuk Papua dan Papua Barat sesuai pembagian GADM v4.1) serta 11 negara tetangga
+          yang beririsan dengan kotak pencarian (hanya digunakan secara lokal di backend, tidak
+          diredistribusikan pada lapisan peta publik).
         </span>
         <span>
           Klasifikasi wilayah dijalankan secara deterministik di backend menggunakan ST_Covers
