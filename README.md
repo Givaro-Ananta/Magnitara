@@ -6,7 +6,7 @@
 ![PostGIS](https://img.shields.io/badge/PostGIS-16--3.4-5d371d)
 ![Frontend](https://img.shields.io/badge/Dashboard-React%2019%20%2B%20MapLibre%20GL-261c15)
 
-Platform pemantauan katalog gempa bumi tercatat dan klasifikasi wilayah geospasial untuk kawasan Nusantara (lintang `-12°` sampai `8°`, bujur `94°` sampai `142°`, `M >= 4,5`), berbasis data terbuka **USGS FDSN / GeoJSON Feed**, poligon referensi beku **GADM v4.1 (EPSG:4326)**, **PostGIS**, API **Laravel Rust**, dan dashboard interaktif **MapLibre GL JS**.
+Platform pemantauan katalog gempa bumi tercatat dan klasifikasi wilayah geospasial untuk kawasan Nusantara (lintang `-12°` sampai `8°`, bujur `94°` sampai `142°`, `M >= 4,5`), berbasis data publik **USGS FDSN / GeoJSON Feed**, lapisan peta vektor publik **Natural Earth 1:10m (Public Domain)**, klasifikasi spasial backend lokal (**PostGIS** + poligon referensi beku **GADM v4.1 EPSG:4326**), API **Laravel Rust**, dan dashboard interaktif **MapLibre GL JS**.
 
 > **Batas ruang lingkup:** Magnitara menampilkan gempa `M >= 4,5` yang tercatat di katalog USGS dalam kotak geografis Nusantara, termasuk kejadian lepas pantai dan negara tetangga. Aplikasi ini bukan sistem prediksi gempa, bukan peringatan dini tsunami, dan bukan informasi keselamatan. Jumlah kejadian tercatat tidak sama dengan tingkat bahaya.
 
@@ -39,7 +39,7 @@ Diagram arsitektur berikut menjelaskan alur data dan 11 komponen utama pada plat
 ### Alur Proses
 
 1. **Dataset (Sumber Data & Referensi Beku)**  
-   Data masuk dari tiga sumber terbuka yang diaudit checksum-nya: **USGS GeoJSON Feed (`4.5_day`)** untuk pembaruan berkala tiap 60 detik, **USGS FDSN Archive (`2006-2026`, `22.164` kejadian)** sebagai arsip historis beku dengan cutoff `15 Desember 2026, 16:17:11 UTC`, dan **Poligon GADM v4.1 (`EPSG:4326`)** berisi `34` provinsi Indonesia (`ADM_1`) serta `11` negara tetangga yang beririsan dengan kotak pencarian Nusantara (`-12°..8°`, `94°..142°`). Untuk pengujian stres dan revisi, arsip yang sudah dinormalisasi juga dibaca oleh producer replay terpisah.
+   Data katalog gempa bersumber dari data publik USGS yang diaudit checksum-nya: **USGS GeoJSON Feed (`4.5_day`)** untuk pembaruan berkala tiap 60 detik dan **USGS FDSN Archive (`2006-2026`, `22.164` kejadian)** sebagai arsip historis beku dengan cutoff `15 Desember 2026, 16:17:11 UTC`. Untuk tampilan peta publik dashboard digunakan vektor **Natural Earth 1:10m (Public Domain)**, sedangkan klasifikasi spasial di backend lokal memakai **Poligon GADM v4.1 (`EPSG:4326`)** berisi `34` provinsi Indonesia (`ADM_1`) serta `11` negara tetangga yang beririsan dengan kotak pencarian Nusantara (`-12°..8°`, `94°..142°`, non-komersial dan tidak diredistribusikan di repositori). Untuk pengujian stres dan revisi, arsip yang sudah dinormalisasi juga dibaca oleh producer replay terpisah.
 
 2. **Ingest (Streaming, Batch & Isolasi Replay)**  
    Pada jalur streaming, `collector` (`Python 3.12`) memanggil feed USGS `4.5_day`, menyaring kotak pencarian dan `eventtype=earthquake`, memetakan 12 kolom inti, membuang fitur rusak ke topik karantina, mencatat status polling ke `public.feed_poll_state`, lalu mengirim pesan valid ke **Apache Kafka 3.9 (KRaft)** pada topik `magnitara.events.live`. Pada jalur batch, **Apache Airflow 2.10** mengorkestrasi backfill arsip berpartisi dengan retry terbatas dan pemeriksaan jumlah sumber. Data simulasi hanya boleh ditulis oleh `replay_producer.py` ke topik terpisah `magnitara.events.replay` dan diblokir keras jika mengarah ke topik produksi.
@@ -51,7 +51,7 @@ Diagram arsitektur berikut menjelaskan alur data dan 11 komponen utama pada plat
    Seluruh kejadian masuk melalui fungsi upsert idempoten yang memisahkan riwayat append-only (`event_revisions`) dan status mutakhir (`events_current`). Aturan konflik selalu memenangkan `source_updated_at` terbaru sehingga revisi terlambat (*out-of-order*) tetap tercatat di riwayat tanpa menimpa status aktif. Klasifikasi wilayah P0 dijalankan deterministik dengan `ST_Covers` (prioritas Indonesia, lalu Negara tetangga, lalu urutan kode alfabetis; `0` selisih paritas dari `500` sampel GDAL vs PostGIS). Khusus episenter `Lepas pantai`, trigger dual-path menghitung jarak geodetik WGS84 (`ST_Distance`) terhadap `17.870` sub-poligon daratan Indonesia (`public.reference_idn_subdivided`) untuk fitur P1 pulau terdekat tanpa mengubah status laut. Data uji diisolasi penuh pada skema `replay.*` (`0` baris bocor ke `public.*`).
 
 5. **Serving Layer (Laravel Rust API & Observabilitas Operasional)**  
-   **Laravel Rust API (`laravel-rust = "=0.3.0"`, Axum + Tokio)** melayani endpoint publik read-only (`GET`) dengan query agregasi langsung berindeks pada PostGIS (`p95` terukur `1,67 ms` s.d. `87,02 ms` pada dataset penuh `11.404` baris, puncak memori `58,9 MiB`). Pemisahan namespace diatur eksplisit lewat parameter `dataset=production` atau `dataset=replay`. Secara paralel, **Prometheus 2.55** melakukan scrape `/metrics` dari Collector (`:9101`) dan API (`:8080`) tiap 15 detik, lalu divisualisasikan di **Grafana 11.3** (`magnitara-ops-v1`) untuk memantau usia feed, kegagalan polling beruntun, karantina, dan laju permintaan API.
+   **Laravel Rust API (`laravel-rust = "=0.3.0"`, Axum + Tokio)** melayani endpoint publik read-only (`GET`) dengan query agregasi langsung berindeks pada PostGIS (`p95` terukur `8,01 ms` s.d. `52,86 ms` untuk agregasi dan `281,19 ms` untuk GeoJSON penuh pada dataset `22.164` baris, puncak memori `76,95–91,53 MiB / 256 MiB`). Pemisahan namespace diatur eksplisit lewat parameter `dataset=production` atau `dataset=replay`. Secara paralel, **Prometheus 2.55** melakukan scrape `/metrics` dari Collector (`:9101`) dan API (`:8080`) tiap 15 detik, lalu divisualisasikan di **Grafana 11.3** (`magnitara-ops-v1`) untuk memantau usia feed, kegagalan polling beruntun, karantina, dan laju permintaan API.
 
 6. **Dashboard (Antarmuka Publik MapLibre GL JS)**  
    Frontend **React 19 + TypeScript + MapLibre GL JS** disajikan lewat Nginx (`:3000`) menggunakan basemap vektor mandiri dari **Natural Earth 1:10m (Public Domain)** tanpa kunci API eksternal. Seluruh komponen berbagi satu set filter tersinkron di URL: peta episenter dengan cluster netral dan pratinjau hover/klik, 4 kartu statistik, tabel peringkat daratan 10 kategori yang direkonsiliasi 100%, toggle terpisah `Pulau Terdekat (Laut)` dengan ambang jarak `<= 50/100/200 km`, distribusi magnitudo dan kedalaman, grafik garis tren dengan penanda `Saat ini` untuk tahun parsial 2026, laci detail + riwayat revisi berformat PUEBI, mode `Replay` berbanner `SIMULASI: bukan data produksi`, serta navigasi 4 tab mobile (`360px`).
@@ -132,7 +132,7 @@ Navigasi bawah 4 tab (`Monitoring`, `Wilayah`, `Tren`, `Tentang`) tanpa menu ham
 ├── data/
 │   ├── manifests/           # Manifest & checksum SHA-256 dataset beku + hasil benchmark Tahap 5
 │   ├── curated/             # Hasil audit klasifikasi (JSONL mentah diabaikan Git)
-│   ├── raw/                 # Tempat menyimpan arsip unduhan USGS & GADM (diabaikan Git)
+│   ├── raw/                 # Tempat menyimpan arsip unduhan USGS, GADM & Natural Earth (diabaikan Git)
 │   └── reference/           # GeoPackage referensi wilayah hasil potong bbox (diabaikan Git)
 ├── db/migrations/           # Skema PostGIS produksi (public) dan isolasi replay
 ├── docs/
@@ -150,7 +150,7 @@ Navigasi bawah 4 tab (`Monitoring`, `Wilayah`, `Tren`, `Tentang`) tanpa menu ham
 │   ├── collector/           # Layanan #1: Poller feed USGS & replay producer
 │   ├── spark/               # Layanan #5: Job batch Parquet & Spark Structured Streaming
 │   └── airflow/dags/        # Layanan #6: DAG backfill & rekonsiliasi berkala
-├── tests/                   # Unit test Python (Tahap 2, 3, dan 4)
+├── tests/                   # Unit & integrasi test Python (pipeline, P1, grid/ekspor, GeoJSON publik)
 ├── Magnitara-Laporan-Stage-5.md  # Laporan hasil benchmark & verifikasi Tahap 5
 ├── PRD-Magnitara-v2.md      # Product Requirements Document v2
 ├── REQUIREMENTS.txt         # Penguncian versi toolchain host, Python, Rust, Node, dan Docker
@@ -251,7 +251,7 @@ Seluruh endpoint bersifat **read-only** (`GET`) dan menerima parameter filter be
 Seluruh pengujian dan benchmark dijalankan secara lokal pada tumpukan 11 container penuh (`docker compose --profile full`) di host Linux 11 GiB RAM. Artefak mentah tersimpan di `data/manifests/stage5_benchmark_v1.json` dan rincian lengkap di `Magnitara-Laporan-Stage-5.md`.
 
 ### 1. Uji Otomatis Unit, Linting & E2E
-- **Unit test Python (`pipeline`, `services/collector`, integrasi PostGIS P1, grid sparsity & ekspor API):** `30/30` lulus (`.venv/bin/python -m unittest discover -s tests -v`).
+- **Unit & integrasi test Python (`pipeline`, `services/collector`, integrasi PostGIS P1, grid sparsity & ekspor API, serta verifikasi GeoJSON publik Natural Earth):** `32` pengujian (`20/20` offline lulus di CI + `12` pengujian integrasi lokal PostGIS/API/GADM; jalankan `.venv/bin/python -m unittest discover -s tests -v`).
 - **Rust API (`services/api`):** `9/9` `cargo test` lulus; `cargo clippy --all-targets -- -D warnings` `0` peringatan; endpoint P1 `/api/v1/analytics/nearest-islands` terukur `p50 = 25,51 ms` dan `p95 = 52,86 ms` (`18.476` lepas pantai), endpoint `/api/v1/analytics/grid` (`2°` + perbandingan `4°`) terukur `p95 = 14,81 ms`, serta ekspor penuh `22.164` kejadian `/api/v1/events/export` terukur `p95 = 196,38 ms` (CSV `5,69 MB`) dan `p95 = 170,89 ms` (GeoJSON `14,97 MB`, `magnitara-api` `91,53 MiB / 256 MiB`).
 - **Frontend Dashboard (`services/dashboard`):** `npm run build` (`tsc --noEmit && vite build`) lulus tanpa galat; uji Playwright E2E pada container produksi (`http://127.0.0.1:3000`) lulus untuk mode `Historis` (`2006-2026`, `22.164` kejadian, `M 8,4`), lapisan `Grid historis` (`2°` vs `4°` interaktif), unduhan browser asli `Unduh CSV` (`5,69 MB`) dan `Unduh GeoJSON` (`14,97 MB`), `Live` (`usgs_4.5_day`, `is_stale: false`), `Replay` (`994` kejadian terisolasi + banner `SIMULASI: bukan data produksi`), dan mobile `360px` (`4` tab bawah, target sentuh `>= 44px`, `0` overflow horizontal, `0` galat JS, `0` respons HTTP `>= 400`).
 
