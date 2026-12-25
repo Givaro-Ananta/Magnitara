@@ -452,7 +452,7 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
-    // Self-contained vector basemap from frozen GADM v4.1 avoids third-party tile API keys.
+    // Self-contained vector basemap from Public Domain Natural Earth 1:10m avoids third-party tile API keys.
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: {
@@ -1749,7 +1749,7 @@ export const SeismicMap: React.FC<SeismicMapProps> = ({
 
       {layerMode === "region" && (
         <div className="map-note">
-          Hanya menghitung episenter di daratan. Poligon ditampilkan dari GADM v4.1 (disederhanakan untuk tampilan); klasifikasi sebenarnya dihitung di backend.
+          Hanya menghitung episenter di daratan. Lapisan peta ditampilkan dari Natural Earth 1:10m (Public Domain); klasifikasi sebenarnya dihitung di backend.
         </div>
       )}
 

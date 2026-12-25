@@ -54,7 +54,7 @@ Diagram arsitektur berikut menjelaskan alur data dan 11 komponen utama pada plat
    **Laravel Rust API (`laravel-rust = "=0.3.0"`, Axum + Tokio)** melayani endpoint publik read-only (`GET`) dengan query agregasi langsung berindeks pada PostGIS (`p95` terukur `1,67 ms` s.d. `87,02 ms` pada dataset penuh `11.404` baris, puncak memori `58,9 MiB`). Pemisahan namespace diatur eksplisit lewat parameter `dataset=production` atau `dataset=replay`. Secara paralel, **Prometheus 2.55** melakukan scrape `/metrics` dari Collector (`:9101`) dan API (`:8080`) tiap 15 detik, lalu divisualisasikan di **Grafana 11.3** (`magnitara-ops-v1`) untuk memantau usia feed, kegagalan polling beruntun, karantina, dan laju permintaan API.
 
 6. **Dashboard (Antarmuka Publik MapLibre GL JS)**  
-   Frontend **React 19 + TypeScript + MapLibre GL JS** disajikan lewat Nginx (`:3000`) menggunakan basemap vektor mandiri dari poligon beku GADM v4.1 tanpa kunci API eksternal. Seluruh komponen berbagi satu set filter tersinkron di URL: peta episenter dengan cluster netral dan pratinjau hover/klik, 4 kartu statistik, tabel peringkat daratan 10 kategori yang direkonsiliasi 100%, toggle terpisah `Pulau Terdekat (Laut)` dengan ambang jarak `<= 50/100/200 km`, distribusi magnitudo dan kedalaman, grafik garis tren dengan penanda `Saat ini` untuk tahun parsial 2026, laci detail + riwayat revisi berformat PUEBI, mode `Replay` berbanner `SIMULASI: bukan data produksi`, serta navigasi 4 tab mobile (`360px`).
+   Frontend **React 19 + TypeScript + MapLibre GL JS** disajikan lewat Nginx (`:3000`) menggunakan basemap vektor mandiri dari **Natural Earth 1:10m (Public Domain)** tanpa kunci API eksternal. Seluruh komponen berbagi satu set filter tersinkron di URL: peta episenter dengan cluster netral dan pratinjau hover/klik, 4 kartu statistik, tabel peringkat daratan 10 kategori yang direkonsiliasi 100%, toggle terpisah `Pulau Terdekat (Laut)` dengan ambang jarak `<= 50/100/200 km`, distribusi magnitudo dan kedalaman, grafik garis tren dengan penanda `Saat ini` untuk tahun parsial 2026, laci detail + riwayat revisi berformat PUEBI, mode `Replay` berbanner `SIMULASI: bukan data produksi`, serta navigasi 4 tab mobile (`360px`).
 
 | # | Layanan | Teknologi | Peran | Port Lokal |
 |---|---|---|---|---|
@@ -74,7 +74,7 @@ Diagram arsitektur berikut menjelaskan alur data dan 11 komponen utama pada plat
 
 ## Fitur Dashboard
 
-- **Peta Sebaran Episenter & Grid Sparsity `2°` vs `4°` (MapLibre GL JS):** basemap vektor mandiri dari poligon beku GADM v4.1 dan garis lintang/bujur 4° (tanpa kunci API pihak ketiga), lingkaran cluster netral, pratinjau hover/klik untuk cluster, titik tunggal, poligon wilayah, dan sel grid historis (`2°`/`4°`) lengkap dengan legenda warna, 4 kartu metrik okupansi/sparsity, serta tabel perbandingan interaktif `2°` vs `4°` (PRD §3.2).
+- **Peta Sebaran Episenter & Grid Sparsity `2°` vs `4°` (MapLibre GL JS):** basemap vektor mandiri dari **Natural Earth 1:10m (Public Domain)** dan garis lintang/bujur 4° (tanpa kunci API pihak ketiga), lingkaran cluster netral, pratinjau hover/klik untuk cluster, titik tunggal, poligon wilayah, dan sel grid historis (`2°`/`4°`) lengkap dengan legenda warna, 4 kartu metrik okupansi/sparsity, serta tabel perbandingan interaktif `2°` vs `4°` (PRD §3.2).
 - **Ekspor Data Terfilter (CSV & GeoJSON):** tombol `Unduh CSV` dan `Unduh GeoJSON` di panel *Daftar Kejadian* mengekspor langsung subset data sesuai seluruh filter aktif (termasuk 21 kolom lengkap beserta jarak pulau terdekat untuk kejadian lepas pantai dan penafian non-prediksi).
 - **Filter bersama tersinkron di URL:** mode (`Live`, `Historis`, `Replay`), periode cepat (`30 hari`, `1 tahun`, `2006-2026`) atau rentang tanggal kustom (UTC), wilayah, band magnitudo, dan band kedalaman.
 - **Statistik & Klasifikasi Wilayah:** 4 kartu ringkas, tabel peringkat 7 kelompok pulau daratan Indonesia + 3 kategori non-daratan yang direkonsiliasi 100%, lengkap dengan sparkline tahunan dan klik baris untuk menyaring peta.
@@ -142,7 +142,7 @@ Navigasi bawah 4 tab (`Monitoring`, `Wilayah`, `Tren`, `Tentang`) tanpa menu ham
 ├── pipeline/                # Skrip Python modular (tanpa Jupyter Notebook)
 │   ├── common/              # Kontrak 12 kolom, normalisasi, hash payload, klasifikasi band
 │   ├── batch/               # Pembekuan snapshot USGS, fetch partisi, loader PostGIS
-│   ├── geo/                 # Pemotong poligon GADM v4.1, klasifikasi spasial, export GeoJSON
+│   ├── geo/                 # Pemotong poligon GADM v4.1 (lokal), klasifikasi spasial, export GeoJSON publik (Natural Earth 1:10m)
 │   └── benchmarks/          # Runner benchmark & verifikasi end-to-end Tahap 5
 ├── services/
 │   ├── api/                 # Layanan #8: REST API berbasis Laravel Rust (Cargo.toml, src/)
@@ -172,9 +172,10 @@ Daftar lengkap versi terkunci tersedia di `REQUIREMENTS.txt`, `requirements.txt`
    python3 -m venv --system-site-packages .venv
    .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
    ```
-3. **Unduh data mentah (tidak disimpan di Git karena ukuran file besar):**
-   - Arsip USGS FDSN (`2016-01-01` s.d. `2026-12-15T16:17:11.230Z`, kotak `-12..8`, `94..142`, `M >= 4.5`) ke `data/raw/usgs/usgs_2016_2026.geojson`.
-   - Poligon global GADM v4.1 (`gadm_410-levels.gpkg`) dari https://geodata.ucdavis.edu/gadm/gadm4.1/gadm_410-levels.zip dan ekstrak ke `data/raw/gadm/gadm_410-levels.gpkg`.
+3. **Unduh data mentah (tidak disimpan di Git karena ukuran file besar & ketentuan lisensi):**
+   - Arsip USGS FDSN (`2006-01-01` s.d. `2026-12-15T16:17:11.230Z`, kotak `-12..8`, `94..142`, `M >= 4.5`) ke `data/raw/usgs/usgs_2006_2026.geojson` (domain publik USGS).
+   - Poligon global GADM v4.1 (`gadm_410-levels.gpkg`) dari https://geodata.ucdavis.edu/gadm/gadm4.1/gadm_410-levels.zip dan ekstrak ke `data/raw/gadm/gadm_410-levels.gpkg` (khusus penggunaan lokal/akademik non-komersial sesuai https://gadm.org/license.html; berkas geometri GADM tidak diredistribusikan di repositori ini).
+   - *(Opsional untuk membangun ulang lapisan peta publik)* Vektor **Natural Earth 1:10m** (`ne_10m_admin_1_states_provinces.zip` dan `ne_10m_admin_0_countries.zip`, **Public Domain** — https://www.naturalearthdata.com/about/terms-of-use/) ke `data/raw/natural_earth/`, lalu jalankan `python3 -m pipeline.geo.export_display_geojson`. Berkas hasil `services/dashboard/public/geo/nusantara_regions_simplified.geojson` sudah tersedia di repositori ini (*Made with Natural Earth*).
 
 ---
 

@@ -91,7 +91,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeSection, onNavigate }) =
 
         <div className="sidebar-foot">
           <div>Sumber: USGS FDSN &amp; Feed</div>
-          <div>Poligon: GADM v4.1 (EPSG:4326)</div>
+          <div>Peta: Natural Earth 1:10m (Public Domain)</div>
           <div>Publik, read-only</div>
         </div>
       </aside>
